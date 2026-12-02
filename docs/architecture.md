@@ -187,10 +187,10 @@ src/
 
 ## 15. Risques techniques
 
-| Risque                        | Mitigation                                              |
-| ----------------------------- | ------------------------------------------------------- |
-| Dérive du déterminisme        | RNG par flux dès M1, test de hash d'état                |
-| Lenteur du tick               | profilage des M2, grilles en TypedArray                 |
-| Équilibrage impossible        | scénarios de calibration, paramètres externalisés       |
-| Scope creep                   | hors-périmètre explicite par milestone                  |
-| Docker non vérifié localement | build vérifié en CI, validation humaine du `compose up` |
+| Risque                       | Mitigation                                                   |
+| ---------------------------- | ------------------------------------------------------------ |
+| Dérive du déterminisme       | RNG par flux dès M1, test de hash d'état                     |
+| Lenteur du tick              | profilage des M2, grilles en TypedArray                      |
+| Équilibrage impossible       | scénarios de calibration, paramètres externalisés            |
+| Scope creep                  | hors-périmètre explicite par milestone                       |
+| Divergence Docker local / CI | même image épinglée, build vérifié en CI (Linux) et en local |
