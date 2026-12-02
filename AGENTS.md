@@ -130,5 +130,5 @@ docker compose up --build   # application sur http://localhost:8080
 ## 11. État courant
 
 - Milestone : **M0 terminé, en attente de validation humaine**.
-- Dernier tag : `v0.1`.
+- Dernier tag : aucun ; `v0.1` sera créé après validation humaine de M0.
 - Prochain milestone : M1 (boucle de temps, état, RNG seedé, sauvegarde).
