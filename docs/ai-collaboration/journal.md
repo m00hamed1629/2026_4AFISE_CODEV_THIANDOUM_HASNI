@@ -80,3 +80,72 @@ de jeu. Obtenir une validation humaine avant toute création de fichier.
 ### Suivi
 
 - Prochaine session : validation humaine de M0, puis PLAN de M1 (aucun code avant GO).
+
+---
+
+## Session 02 - 2026-12-02 - Clôture M0 et vérification Docker
+
+### Objectif
+
+Clore M0 après validation humaine : vérifier réellement le conteneur sur la machine de l'humain,
+mettre à jour les preuves, créer le tag `v0.1` et préparer le PLAN de M1 sans écrire de code.
+
+### Prompts clés
+
+1. **Validation** : « Je valide M0, pas de correction particulière à apporter pour le moment. »
+2. **Contexte Docker** : « Docker est également installé et opérationnel sur mon environnement. »
+3. **Consigne de méthode** : créer le tag `v0.1`, préparer uniquement le plan de M1, attendre un
+   accord explicite avant toute implémentation.
+
+### Production de l'IA
+
+- Recherche du CLI Docker hors du `PATH` (`%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin`).
+- Démarrage de Docker Desktop, attente du moteur, contrôle des versions (Docker 29.10.1, Compose
+  v5.8.1).
+- `docker compose up --build -d` : build multi-étapes complet, image `filon:0.1.0`, conteneur
+  `filon-web` en état `healthy`, port 8080 publié.
+- Contrôle HTTP : `200`, `text/html`, UTF-8 valide, aucune erreur console après montage de
+  l'application dans un navigateur réel.
+- Mise à jour de `docs/milestones/M0.md` (critères, tableau de vérification, limites, revue),
+  `AGENTS.md` (état courant) et de ce journal.
+- Création du tag annoté `v0.1`.
+
+### Décisions humaines
+
+| Sujet         | Décision                                          |
+| ------------- | ------------------------------------------------- |
+| Validation M0 | acceptée sans correction                          |
+| Docker        | installé et opérationnel chez l'humain            |
+| Tag `v0.1`    | autorisé                                          |
+| M1            | plan seulement, aucun code avant accord explicite |
+
+### Ce que l'humain a accepté, corrigé ou rejeté
+
+- Accepté : l'ensemble des livrables M0.
+- Corrigé : rien.
+- Rejeté : rien.
+
+### Erreurs de l'IA détectées
+
+1. **Docker déclaré absent à tort** : le CLI n'était pas dans le `PATH` et le démon était arrêté.
+   L'IA a d'abord conclu à une absence d'installation. Correction : recherche dans les répertoires
+   d'installation, lecture des journaux d'installation, démarrage de Docker Desktop, puis
+   vérification réelle. Leçon : « absent du `PATH` » n'est pas « non installé ».
+2. **Tag créé trop tôt (session précédente)** : un premier `v0.1` avait été posé avant la validation
+   humaine, contrairement à la Definition of Done. Il a été supprimé puis recréé après validation.
+
+### Limites et points fragiles
+
+- La vérification du conteneur est faite sous Windows/Docker Desktop ; la CI reste la preuve Linux.
+- Le test M0 reste un test de harnais, pas de simulation.
+- Les paramètres de domaine restent des ordres de grandeur non sourcés.
+
+### Leçons apprises
+
+- Vérifier l'état réel d'un outil (installation, démon, `PATH`) avant de conclure.
+- Un tag de clôture ne se pose qu'après validation humaine explicite.
+
+### Suivi
+
+- M1 : présenter le PLAN (objectif, périmètre, tests, risques, questions ouvertes), puis attendre le
+  GO avant la moindre ligne de code.

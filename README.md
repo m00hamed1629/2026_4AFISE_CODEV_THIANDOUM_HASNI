@@ -88,8 +88,9 @@ docs/           documentation de conception et de collaboration
 
 ## Captures
 
-Capture de l'écran M0 à ajouter après validation Docker. Les captures de gameplay seront ajoutées à
-partir de M5.
+La page M0 a été vérifiée dans un navigateur via le conteneur (`docker compose up --build`,
+<http://localhost:8080>) : HTTP 200, application montée, aucune erreur console. Les captures d'écran
+seront ajoutées avec celles du gameplay à partir de M5.
 
 ## Équipe
 
