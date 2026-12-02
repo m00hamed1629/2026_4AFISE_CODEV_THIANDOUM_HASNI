@@ -1,0 +1,14 @@
+node_modules
+dist
+coverage
+.git
+.github
+.vscode
+.idea
+docs
+rapport
+docker-compose.yml
+Dockerfile
+.dockerignore
+*.md
+!README.md
