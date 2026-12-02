@@ -1,0 +1,97 @@
+# FILON
+
+> Serious game de simulation et de gestion d'une exploitation minière à ciel ouvert.
+> Projet universitaire ENSIM 4A FISE - binôme.
+
+**Statut : M0 (cadrage) terminé.** Le socle technique et la documentation de conception sont en
+place ; le moteur de simulation démarre au milestone M1.
+
+## Le jeu
+
+Le joueur dirige une mine de cuivre-or pendant six ans. Il choisit où forer, quoi extraire, comment
+dimensionner son parc d'engins, quand investir, à qui vendre, et surtout **quel arbitrage il accepte
+entre rentabilité, sécurité, environnement et acceptabilité sociale**.
+
+Le score final est multicritère (économie, sécurité, environnement, productivité, réhabilitation) et
+les mauvaises décisions laissent un passif : accidents, permis retiré, digue à résidus instable,
+site non réhabilité.
+
+## Démarrage rapide (Docker)
+
+Prérequis : Docker Desktop (ou Docker Engine + Compose).
+
+```bash
+docker compose up --build
+```
+
+Ouvrir <http://localhost:8080>.
+
+## Développement local
+
+Prérequis : Node.js >= 22.12.
+
+```bash
+npm ci
+npm run dev        # http://localhost:5173
+```
+
+## Qualité
+
+```bash
+npm run lint       # ESLint
+npm run typecheck  # vue-tsc + tsc
+npm run test       # Vitest
+npm run build      # build de production
+npm run format     # Prettier
+```
+
+La CI GitHub Actions exécute lint, typecheck, tests, build et un build Docker à chaque push sur
+`main` et à chaque pull request.
+
+## Architecture en une phrase
+
+Un moteur TypeScript pur et déterministe (`src/engine/`) calcule l'état du jeu ; Vue 3 affiche cet
+état et envoie des commandes ; un rendu Canvas 2D dessine la mine. Aucun backend : la simulation
+tourne dans le navigateur, le conteneur ne sert que des fichiers statiques.
+
+## Documentation
+
+- [`docs/domain-model.md`](docs/domain-model.md) - entités, processus, hypothèses, paramètres
+- [`docs/scoring.md`](docs/scoring.md) - score multicritère et fins de partie
+- [`docs/architecture.md`](docs/architecture.md) - couches, flux, déterminisme, déploiement
+- [`docs/adr/`](docs/adr/) - décisions d'architecture
+- [`docs/milestones/`](docs/milestones/) - spécifications par milestone
+- [`docs/ai-collaboration/journal.md`](docs/ai-collaboration/journal.md) - trace du co-développement
+
+## Structure
+
+```text
+src/
+  engine/       moteur de simulation pur (TypeScript, sans Vue)
+  ui/           application Vue 3 (composants, styles, rendu)
+  tests/        tests unitaires et scénarios
+docs/           documentation de conception et de collaboration
+.github/        CI
+```
+
+## Feuille de route
+
+| Tag  | Milestone                                         |
+| ---- | ------------------------------------------------- |
+| v0.1 | M0 - cadrage, documentation, socle Docker         |
+| v0.2 | M1 - boucle de temps, état, RNG seedé, sauvegarde |
+| v0.3 | M2 - gisement, extraction, transport, traitement  |
+| v0.4 | M3 - personnel, engins, maintenance, aléas        |
+| v0.5 | M4 - économie, marché, score, fins de partie      |
+| v0.6 | M5 - interactions, UI/UX, équilibrage, tutoriel   |
+| v1.0 | M6 - finalisation, tests, rapport, vidéo          |
+
+## Captures
+
+Capture de l'écran M0 à ajouter après validation Docker. Les captures de gameplay seront ajoutées à
+partir de M5.
+
+## Équipe
+
+Binôme ENSIM 4A FISE. Voir `docs/ai-collaboration/journal.md` pour la répartition et l'historique
+des décisions.
