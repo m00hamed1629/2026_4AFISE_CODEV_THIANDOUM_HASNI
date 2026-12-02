@@ -1,0 +1,46 @@
+:root {
+  color-scheme: dark;
+  --color-bg: #10151a;
+  --color-panel: #182027;
+  --color-border: #2a353f;
+  --color-text: #e9e4da;
+  --color-text-soft: #c3bcae;
+  --color-muted: #8b949e;
+  --color-accent: #d99a52;
+  --color-accent-soft: #efc48c;
+  --color-success: #6aa879;
+  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'Cascadia Code', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background:
+    radial-gradient(circle at 15% -10%, rgb(217 154 82 / 10%), transparent 45%),
+    radial-gradient(circle at 90% 0%, rgb(74 118 148 / 10%), transparent 40%), var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+#app {
+  min-height: 100vh;
+}
+
+a {
+  color: var(--color-accent-soft);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
