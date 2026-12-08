@@ -1,259 +1,437 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+
+import { GAME_CONFIG, type SimSpeed } from '@/engine/config/constants';
 import { ENGINE_VERSION, SCHEMA_VERSION } from '@/engine/core/version';
+import { renderDebugGrid } from '@/ui/render/debug-grid';
+import { useGameLoop } from '@/ui/composables/useGameLoop';
+import { useGameStore } from '@/ui/stores/game';
 
-type MilestoneState = 'done' | 'current' | 'planned';
+const store = useGameStore();
+useGameLoop();
 
-interface Milestone {
-  id: string;
-  label: string;
-  state: MilestoneState;
+const canvasRef = ref<HTMLCanvasElement | null>(null);
+const fileInputRef = ref<HTMLInputElement | null>(null);
+const speeds = GAME_CONFIG.speeds;
+
+function draw(): void {
+  if (!canvasRef.value) return;
+  renderDebugGrid(canvasRef.value, { tick: store.hud.tick, seed: store.hud.seed });
 }
 
-const milestones: Milestone[] = [
-  { id: 'M0', label: 'Cadrage, docs, socle Docker', state: 'current' },
-  { id: 'M1', label: 'Boucle de temps et état déterministe', state: 'planned' },
-  { id: 'M2', label: 'Gisement, extraction, traitement', state: 'planned' },
-  { id: 'M3', label: 'Personnel, engins, maintenance', state: 'planned' },
-  { id: 'M4', label: 'Économie, marché, score', state: 'planned' },
-  { id: 'M5', label: 'Interactions, UI/UX, équilibrage', state: 'planned' },
-  { id: 'M6', label: 'Tests, rapport, vidéo', state: 'planned' },
-];
+function onResize(): void {
+  draw();
+}
 
-const foundation = [
-  'Vue 3 + Vite + TypeScript strict',
-  'Moteur de simulation isolé de la vue',
-  'Build Docker multi-étapes + nginx',
-  'CI GitHub Actions : lint, types, tests, build',
-  'Documentation de domaine et ADR versionnées',
-];
+onMounted(() => {
+  draw();
+  window.addEventListener('resize', onResize);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', onResize);
+});
+
+watch(
+  () => [store.hud.tick, store.hud.seed],
+  () => draw(),
+);
+
+function formatCash(value: number): string {
+  return new Intl.NumberFormat('fr-FR', {
+    style: 'currency',
+    currency: 'USD',
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
+function onSpeed(speed: SimSpeed): void {
+  store.setSpeed(speed);
+}
+
+function onAdvance(): void {
+  store.advanceDays(7);
+}
+
+function onSave(): void {
+  store.saveLocal();
+}
+
+function onLoad(): void {
+  store.loadLocal();
+}
+
+function onExport(): void {
+  const blob = new Blob([store.exportJson()], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `filon-save-t${store.hud.tick}-seed${store.hud.seed}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function onImportClick(): void {
+  fileInputRef.value?.click();
+}
+
+async function onImportFile(event: Event): Promise<void> {
+  const target = event.target as HTMLInputElement;
+  const file = target.files?.[0];
+  if (!file) return;
+  const text = await file.text();
+  store.importJson(text);
+  target.value = '';
+}
+
+function onReset(): void {
+  store.reset();
+}
 </script>
 
 <template>
   <div class="page">
-    <header class="hero">
+    <header class="topbar">
       <div class="brand">
-        <svg class="logo" viewBox="0 0 64 64" role="img" aria-label="Logo FILON">
-          <rect width="64" height="64" rx="12" fill="#1b232b" />
-          <path d="M8 20h48L44 30H20L8 20Z" fill="#c98b4a" opacity="0.55" />
-          <path d="M20 30h24L36 40H28l-8-10Z" fill="#e0a458" opacity="0.8" />
-          <path d="M28 40h8l-4 8-4-8Z" fill="#f3c98b" />
-          <path d="M8 56h48" stroke="#3d4a55" stroke-width="2" stroke-linecap="round" />
-        </svg>
-        <div>
-          <p class="eyebrow">Serious game - ENSIM 4A FISE</p>
-          <h1>FILON</h1>
-        </div>
+        <p class="eyebrow">Serious game - ENSIM 4A FISE</p>
+        <h1>FILON</h1>
+        <p class="subtitle">M1 — Boucle de temps, état, déterminisme</p>
       </div>
-      <p class="tagline">
-        Simulateur de gestion d'une exploitation minière à ciel ouvert. Un choix, une conséquence,
-        un passif.
-      </p>
-      <span class="badge">Milestone 0 - Cadrage</span>
+      <div class="topbar-right">
+        <span class="badge" :class="{ paused: store.paused }">
+          {{ store.paused ? 'PAUSE' : `SIMULATION x${store.speed}` }}
+        </span>
+        <span class="version">moteur v{{ ENGINE_VERSION }} · schéma v{{ SCHEMA_VERSION }}</span>
+      </div>
     </header>
 
-    <main class="grid">
-      <section class="card">
-        <h2>Socle technique</h2>
-        <p class="muted">
-          L'application sert de page de vérification pour le pipeline M0. Le moteur de simulation
-          démarre à M1.
-        </p>
-        <ul class="checklist">
-          <li v-for="item in foundation" :key="item">
-            <span class="dot" aria-hidden="true"></span>{{ item }}
-          </li>
-        </ul>
+    <section class="hud" aria-label="Indicateurs de simulation">
+      <div class="hud-item">
+        <span class="hud-label">Date</span>
+        <strong class="hud-value">{{ store.hud.date }}</strong>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Tick</span>
+        <strong class="hud-value">{{ store.hud.tick }}</strong>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Trésorerie</span>
+        <strong class="hud-value">{{ formatCash(store.hud.cashUsd) }}</strong>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Seed</span>
+        <strong class="hud-value">{{ store.hud.seed }}</strong>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Progression</span>
+        <strong class="hud-value">{{ Math.round(store.hud.progress * 100) }}%</strong>
+      </div>
+    </section>
+
+    <section class="controls" aria-label="Contrôles de simulation">
+      <div class="control-group">
+        <button class="btn primary" type="button" @click="store.togglePause()">
+          {{ store.paused ? 'Reprendre' : 'Pause' }}
+        </button>
+        <button
+          v-for="speed in speeds"
+          :key="speed"
+          class="btn"
+          :class="{ active: store.speed === speed }"
+          type="button"
+          @click="onSpeed(speed)"
+        >
+          x{{ speed }}
+        </button>
+        <button class="btn" type="button" @click="onAdvance">+7 jours</button>
+      </div>
+      <div class="control-group">
+        <button class="btn" type="button" @click="onSave">Sauvegarder</button>
+        <button class="btn" type="button" @click="onLoad">Charger</button>
+        <button class="btn" type="button" @click="onExport">Exporter JSON</button>
+        <button class="btn" type="button" @click="onImportClick">Importer JSON</button>
+        <button class="btn danger" type="button" @click="onReset">Réinitialiser</button>
+        <input
+          ref="fileInputRef"
+          class="sr-only"
+          type="file"
+          accept="application/json,.json"
+          @change="onImportFile"
+        />
+      </div>
+    </section>
+
+    <p v-if="store.lastError" class="error" role="alert">{{ store.lastError }}</p>
+
+    <main class="workspace">
+      <section class="card canvas-card">
+        <div class="card-header">
+          <h2>Mine (debug 48×48)</h2>
+          <span class="muted">Rendu Canvas isolé — aucune géologie en M1</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas ref="canvasRef" class="mine-canvas" aria-label="Grille de mine 48 par 48" />
+        </div>
       </section>
 
       <section class="card">
-        <h2>Feuille de route</h2>
-        <ol class="milestones">
-          <li v-for="milestone in milestones" :key="milestone.id" :class="milestone.state">
-            <span class="ms-id">{{ milestone.id }}</span>
-            <span class="ms-label">{{ milestone.label }}</span>
-            <span class="ms-state">{{
-              milestone.state === 'done'
-                ? 'terminé'
-                : milestone.state === 'current'
-                  ? 'en cours'
-                  : 'prévue'
-            }}</span>
-          </li>
-        </ol>
+        <div class="card-header">
+          <h2>État M1</h2>
+          <span class="muted">Squelette déterministe</span>
+        </div>
+        <dl class="state-list">
+          <div>
+            <dt>Entreprise</dt>
+            <dd>{{ store.hud.companyName }}</dd>
+          </div>
+          <div>
+            <dt>Tick</dt>
+            <dd>{{ store.hud.tick }}</dd>
+          </div>
+          <div>
+            <dt>Date</dt>
+            <dd>{{ store.hud.date }}</dd>
+          </div>
+          <div>
+            <dt>Seed</dt>
+            <dd>{{ store.hud.seed }}</dd>
+          </div>
+          <div>
+            <dt>Trésorerie</dt>
+            <dd>{{ formatCash(store.hud.cashUsd) }}</dd>
+          </div>
+          <div>
+            <dt>Vitesse</dt>
+            <dd>x{{ store.speed }}</dd>
+          </div>
+          <div>
+            <dt>Statut</dt>
+            <dd>{{ store.paused ? 'En pause' : 'En cours' }}</dd>
+          </div>
+          <div>
+            <dt>Campagne</dt>
+            <dd>{{ GAME_CONFIG.campaignDays }} jours</dd>
+          </div>
+        </dl>
+        <p class="note">
+          Le moteur tourne dans <code>src/engine/</code> (TypeScript pur). La vue n'applique aucune
+          règle métier : elle affiche des sélecteurs et envoie des commandes.
+        </p>
       </section>
     </main>
-
-    <footer class="footer">
-      <span>Moteur v{{ ENGINE_VERSION }} - schéma de sauvegarde v{{ SCHEMA_VERSION }}</span>
-      <span>Documentation : <code>docs/</code></span>
-    </footer>
   </div>
 </template>
 
 <style scoped>
 .page {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  gap: 2rem;
-  padding: 3rem clamp(1.25rem, 5vw, 5rem) 2rem;
-  max-width: 1100px;
+  max-width: 1400px;
   margin: 0 auto;
-}
-
-.hero {
+  padding: 1.5rem;
   display: flex;
   flex-direction: column;
   gap: 1rem;
 }
-
-.brand {
+.topbar {
   display: flex;
-  align-items: center;
+  justify-content: space-between;
   gap: 1rem;
+  align-items: flex-start;
+  flex-wrap: wrap;
 }
-
-.logo {
-  width: 64px;
-  height: 64px;
-  flex: none;
-}
-
 .eyebrow {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--color-muted);
 }
-
 h1 {
-  margin: 0;
-  font-size: clamp(2.4rem, 6vw, 3.4rem);
+  margin: 0.1rem 0;
+  font-size: 2.2rem;
   letter-spacing: 0.08em;
   color: var(--color-accent);
 }
-
-.tagline {
+.subtitle {
   margin: 0;
-  max-width: 60ch;
   color: var(--color-text-soft);
-  font-size: 1.05rem;
 }
-
-.badge {
-  align-self: flex-start;
-  padding: 0.35rem 0.8rem;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  font-size: 0.8rem;
-  color: var(--color-accent-soft);
-  background: var(--color-panel);
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 1.5rem;
-}
-
-.card {
-  background: var(--color-panel);
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  padding: 1.5rem;
-}
-
-.card h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1.1rem;
-  letter-spacing: 0.02em;
-}
-
-.muted {
-  margin: 0 0 1.25rem;
-  color: var(--color-muted);
-  font-size: 0.92rem;
-  line-height: 1.5;
-}
-
-.checklist {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 0.65rem;
-}
-
-.checklist li {
+.topbar-right {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  font-size: 0.95rem;
+  gap: 0.75rem;
+  flex-wrap: wrap;
 }
-
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-success);
-  flex: none;
-  box-shadow: 0 0 0 3px rgb(106 168 121 / 18%);
+.badge {
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  background: rgb(106 168 121 / 18%);
+  border: 1px solid rgb(106 168 121 / 45%);
+  color: #9fd3ad;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
 }
-
-.milestones {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 0.4rem;
-}
-
-.milestones li {
-  display: grid;
-  grid-template-columns: 3rem 1fr auto;
-  align-items: baseline;
-  gap: 0.5rem;
-  padding: 0.45rem 0.6rem;
-  border-radius: 8px;
-  font-size: 0.9rem;
-}
-
-.milestones li.current {
+.badge.paused {
   background: rgb(201 139 74 / 12%);
-  border: 1px solid rgb(201 139 74 / 35%);
+  border-color: rgb(201 139 74 / 35%);
+  color: var(--color-accent-soft);
 }
-
-.ms-id {
-  font-family: var(--font-mono);
-  color: var(--color-accent);
+.version {
+  color: var(--color-muted);
+  font-size: 0.8rem;
 }
-
-.ms-state {
+.hud {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.hud-item {
+  background: var(--color-panel);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 0.8rem 1rem;
+}
+.hud-label {
+  display: block;
   font-size: 0.72rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--color-muted);
+  margin-bottom: 0.25rem;
 }
-
-.milestones li.current .ms-state {
-  color: var(--color-accent-soft);
+.hud-value {
+  font-size: 1.15rem;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
 }
-
-.footer {
-  margin-top: auto;
+.controls {
   display: flex;
-  flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.75rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--color-border);
-  color: var(--color-muted);
-  font-size: 0.8rem;
+  flex-wrap: wrap;
+  align-items: center;
 }
-
+.control-group {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.btn {
+  background: #1d2730;
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 0.55rem 0.9rem;
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.btn:hover {
+  border-color: #4a5a68;
+}
+.btn.active,
+.btn.primary {
+  background: rgb(201 139 74 / 16%);
+  border-color: rgb(201 139 74 / 50%);
+  color: var(--color-accent-soft);
+}
+.btn.danger {
+  color: #e7b0a8;
+}
+.error {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: rgb(180 70 60 / 12%);
+  border: 1px solid rgb(180 70 60 / 35%);
+  color: #f0c2bc;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.card {
+  background: var(--color-panel);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  padding: 1rem;
+}
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: baseline;
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+}
+.card-header h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.muted {
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+.canvas-wrap {
+  width: 100%;
+  max-width: 760px;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #24303a;
+}
+.mine-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.state-list {
+  margin: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+.state-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid #22303a;
+}
+.state-list dt {
+  color: var(--color-muted);
+}
+.state-list dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.note {
+  margin: 1rem 0 0;
+  color: var(--color-text-soft);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(1px, 1px, 1px, 1px);
+  white-space: nowrap;
+  border: 0;
+}
 code {
   font-family: var(--font-mono);
   color: var(--color-accent-soft);
+}
+@media (max-width: 980px) {
+  .hud {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .workspace {
+    grid-template-columns: 1fr;
+  }
 }
 </style>
