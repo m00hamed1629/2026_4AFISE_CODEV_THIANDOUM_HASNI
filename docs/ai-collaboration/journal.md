@@ -149,3 +149,81 @@ mettre à jour les preuves, créer le tag `v0.1` et préparer le PLAN de M1 sans
 
 - M1 : présenter le PLAN (objectif, périmètre, tests, risques, questions ouvertes), puis attendre le
   GO avant la moindre ligne de code.
+
+## Session 03 - 2026-12-08 - M1 : implémentation
+
+### Objectif
+
+Implémenter le cœur technique M1 : RNG seedé, état pur, tick déterministe, commandes, sauvegarde
+versionnée, sélecteurs, store Pinia, boucle rAF et HUD avec grille Canvas de debug.
+
+### Prompts clés
+
+1. **GO M1** : « Nous passons officiellement à M1. Je confirme mon GO pour le lancement de
+   l'implémentation de M1, conformément au plan présenté et aux quatre décisions validées
+   précédemment. »
+2. **Consignes** : spéc figée, vérification Git, tests d'abord, un commit par incrément, vérifications
+   complètes, Docker réel, autonomie sans validation intermédiaire.
+3. **Limites** : pas de M2, pas de changement d'architecture, pas de tag de clôture, pas de
+   validation M1 sans accord explicite.
+
+### Production de l'IA
+
+- Figeage de `docs/milestones/M1.md` avec les quatre décisions validées.
+- Incrément 1 : `core/rng.ts`, `core/hash.ts`, `core/date.ts` et 15 tests.
+- Incrément 2 : `config/constants.ts`, `state/game-state.ts`, `sim/`, `systems/pipeline.ts` et 5 tests.
+- Incrément 3 : `state/commands.ts` (`ADVANCE_DAYS`), `state/selectors.ts` mémoïsés et 8 tests.
+- Incrément 4 : `state/save.ts` versionné, refus de version inconnue, scénario de déterminisme et 9
+  tests.
+- Incrément 5 : store Pinia, boucle rAF plafonnée, HUD complet, export/import JSON et Canvas 48×48.
+- Ajout de Pinia 3.0.4 : déclarée dans la stack imposée dès M1 (`AGENTS.md`), aucune autre
+  dépendance ajoutée.
+- Tous les fichiers M1 ont été formatés avec Prettier.
+
+### Décisions humaines
+
+| Sujet       | Décision                                       |
+| ----------- | ---------------------------------------------- |
+| GO M1       | accordé le 2026-12-08                          |
+| Commande    | `ADVANCE_DAYS { days }` (option A)             |
+| Persistance | `localStorage` + export/import JSON (option A) |
+| Calendrier  | grégorien arithmétique entier (option A)       |
+| RNG         | 32 bits contre-based maison (option A)         |
+
+### Ce que l'humain a accepté, corrigé ou rejeté
+
+- Accepté : le plan M1 et les quatre recommandations.
+- Corrigé : rien.
+- Rejeté : rien.
+
+### Erreurs de l'IA détectées
+
+1. **Import de pipeline invalide** : `systems/pipeline.ts` importait `./context` alors que le type
+   est dans `../sim/context`. Détecté par `vue-tsc` (`TS2307` + `TS7006`), corrigé avant commit.
+2. **Conflits de lock Git** : plusieurs `git commit` lancés en parallèle ont produit
+   `.git/index.lock`. Les commits ont été rebases proprement en séquence avec `git reset --soft`
+   puis un commit par incrément. Aucun fichier perdu.
+3. **Message d'erreur de sauvegarde** : un test attendait `/invalid save/` pour un objet sans
+   `schemaVersion`, le loader renvoyait « unsupported version ». Corrigé pour distinguer champ
+   manquant et version inconnue.
+
+### Limites et points fragiles
+
+- Les systèmes `economySystem` et `eventsSystem` sont des no-op explicites, déclarés dans le
+  pipeline pour M2+ ; aucune règle métier n'est simulée.
+- Le tick est à pas fixe, piloté par `requestAnimationFrame` avec plafond de 4 ticks par frame ;
+  un onglet arrière-plan peut donc rattraper moins vite.
+- Les tests UI automatisés restent reportés à M5 ; la vérification M1 est faite dans le navigateur.
+- Les paramètres restent des calibrations provisoires.
+
+### Leçons apprises
+
+- Lancer les commandes Git qui écrivent l'index **séquentiellement**.
+- `vue-tsc` détecte des erreurs d'import que Vitest ne voit pas toujours.
+- Écrire les tests avant l'implémentation a permis de fixer l'API (RNG doré, hash canonique) sans
+  ambiguïté.
+
+### Suivi
+
+- Bilan M1 : commits, tests, fonctionnalités, problèmes et critères d'acceptation.
+- Validation humaine attendue avant tag `v0.2`.

@@ -6,6 +6,15 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et
 
 ## [Unreleased]
 
+### Added
+
+- M1 : RNG seedé par flux, hash canonique, calendrier grégorien déterministe.
+- M1 : état minimal, tick pur, pipeline de systèmes, commande `ADVANCE_DAYS`, sélecteurs mémoïsés.
+- M1 : sauvegarde versionnée avec export/import JSON et refus des versions inconnues.
+- M1 : HUD avec pause/vitesse/avance rapide, persistance locale et grille Canvas 48×48.
+- M1 : 37 nouveaux tests (39 au total) dont un scénario de déterminisme sur 1 000 ticks.
+- M1 : Pinia 3.0.4 (état UI, imposé par `AGENTS.md` à partir de M1).
+
 ## [0.1.0] - 2026-12-02
 
 ### Added
