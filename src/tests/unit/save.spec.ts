@@ -41,6 +41,7 @@ describe('save', () => {
       schemaVersion: save.schemaVersion,
     });
     expect(a).toBe(b);
+    expect(saveToJson(save)).toBe(a);
   });
 
   it('rejects unknown schema versions', () => {
@@ -58,6 +59,84 @@ describe('save', () => {
     const save = createSave(createInitialState({ seed: 5 }));
     expect(() => parseSave({ ...save, seed: 6 })).toThrow(/seed/i);
     expect(() => parseSave({ ...save, tick: 99 })).toThrow(/tick/i);
+  });
+
+  it('rejects non-finite or invalid numeric fields', () => {
+    const save = createSave(createInitialState({ seed: 5 }));
+    expect(() => parseSave({ ...save, tick: 1.5 })).toThrow(/malformed/i);
+    expect(() => parseSave({ ...save, state: { ...save.state, cashUsd: Number.NaN } })).toThrow(
+      /malformed/i,
+    );
+    expect(() =>
+      parseSave({ ...save, state: { ...save.state, cashUsd: Number.POSITIVE_INFINITY } }),
+    ).toThrow(/malformed/i);
+    expect(() => parseSave({ ...save, state: { ...save.state, tick: -1 } })).toThrow(/malformed/i);
+  });
+
+  it('rejects inconsistent or missing state schema version', () => {
+    const save = createSave(createInitialState({ seed: 5 }));
+    expect(() => parseSave({ ...save, state: { ...save.state, schemaVersion: 999 } })).toThrow(
+      /state\.schemaVersion/i,
+    );
+    expect(() =>
+      parseSave({ ...save, state: { ...save.state, schemaVersion: undefined } }),
+    ).toThrow(/malformed/i);
+  });
+
+  it('loads a legacy v1 save with a non-canonical key order', () => {
+    const legacyJson =
+      '{"state":{"tick":3,"seed":42,"schemaVersion":1,"cashUsd":50000000,"companyName":"Legacy Mine"},"tick":3,"seed":42,"schemaVersion":1}';
+    const loaded = deserializeSave(legacyJson);
+
+    expect(loaded.tick).toBe(3);
+    expect(loaded.seed).toBe(42);
+    expect(loaded.state).toEqual({
+      schemaVersion: GAME_CONFIG.schemaVersion,
+      seed: 42,
+      tick: 3,
+      cashUsd: 50_000_000,
+      companyName: 'Legacy Mine',
+    });
+    expect(saveToJson(loaded)).toBe(serializeSave(loaded));
+  });
+
+  it('ignores unknown envelope and state properties', () => {
+    const base = createInitialState({ seed: 5 });
+    const save = createSave(base);
+    const dirty = {
+      ...save,
+      extraEnvelope: 'drop me',
+      state: { ...base, extraState: 'drop me too' },
+    };
+
+    const loaded = parseSave(dirty);
+
+    expect(loaded).toEqual(createSave(base));
+    expect(loaded).not.toHaveProperty('extraEnvelope');
+    expect(loaded.state).not.toHaveProperty('extraState');
+  });
+
+  it('rejects invalid field types and empty company names', () => {
+    const save = createSave(createInitialState({ seed: 5 }));
+
+    expect(() => parseSave({ ...save, schemaVersion: '1' })).toThrow(/schemaVersion/i);
+    expect(() => parseSave({ ...save, state: { ...save.state, companyName: '' } })).toThrow(
+      /malformed/i,
+    );
+    expect(() => parseSave({ ...save, state: { ...save.state, companyName: '   ' } })).toThrow(
+      /malformed/i,
+    );
+    expect(() => parseSave({ ...save, state: { ...save.state, companyName: 42 } })).toThrow(
+      /malformed/i,
+    );
+    expect(() => parseSave({ ...save, state: null })).toThrow(/malformed/i);
+  });
+
+  it('rejects negative seeds in the envelope or the state', () => {
+    const save = createSave(createInitialState({ seed: 5 }));
+
+    expect(() => parseSave({ ...save, state: { ...save.state, seed: -1 } })).toThrow(/malformed/i);
+    expect(() => parseSave({ ...save, seed: -1 })).toThrow(/malformed/i);
   });
 
   it('includes current schema version', () => {

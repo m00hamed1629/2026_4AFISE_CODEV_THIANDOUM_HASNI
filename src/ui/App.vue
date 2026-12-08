@@ -79,9 +79,15 @@ async function onImportFile(event: Event): Promise<void> {
   const target = event.target as HTMLInputElement;
   const file = target.files?.[0];
   if (!file) return;
-  const text = await file.text();
-  store.importJson(text);
-  target.value = '';
+  try {
+    const text = await file.text();
+    store.importJson(text);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : 'erreur inconnue';
+    store.lastError = `Impossible de lire le fichier importé : ${detail}`;
+  } finally {
+    target.value = '';
+  }
 }
 
 function onReset(): void {

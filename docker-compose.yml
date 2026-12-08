@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: filon:0.1.0
+    image: filon:0.2.0
     container_name: filon-web
     ports:
       - '8080:80'

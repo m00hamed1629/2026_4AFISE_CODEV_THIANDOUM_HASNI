@@ -3,8 +3,9 @@
 > Serious game de simulation et de gestion d'une exploitation minière à ciel ouvert.
 > Projet universitaire ENSIM 4A FISE - binôme.
 
-**Statut : M0 (cadrage) terminé.** Le socle technique et la documentation de conception sont en
-place ; le moteur de simulation démarre au milestone M1.
+**Statut : M1 (boucle de temps, état, déterminisme) terminé et validé.** Le cœur technique du jeu
+(état sérialisable, tick à pas fixe, RNG seedé, sauvegarde rechargeable) est en place ; le gisement
+et l'extraction arrivent au milestone M2.
 
 ## Le jeu
 
@@ -88,9 +89,9 @@ docs/           documentation de conception et de collaboration
 
 ## Captures
 
-La page M0 a été vérifiée dans un navigateur via le conteneur (`docker compose up --build`,
-<http://localhost:8080>) : HTTP 200, application montée, aucune erreur console. Les captures d'écran
-seront ajoutées avec celles du gameplay à partir de M5.
+Les pages M0 et M1 ont été vérifiées dans un navigateur via le conteneur
+(`docker compose up --build`, <http://localhost:8080>) : HTTP 200, application montée, aucune erreur
+console. Les captures d'écran seront ajoutées avec celles du gameplay à partir de M5.
 
 ## Équipe
 

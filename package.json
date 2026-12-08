@@ -1,6 +1,6 @@
 {
   "name": "filon",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "FILON - serious game de simulation et de gestion d'une mine à ciel ouvert",

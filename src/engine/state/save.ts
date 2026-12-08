@@ -13,16 +13,25 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function isFiniteInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && Number.isFinite(value);
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
 function isGameState(value: unknown): value is GameState {
   if (!isRecord(value)) return false;
   return (
-    typeof value.schemaVersion === 'number' &&
-    typeof value.seed === 'number' &&
-    typeof value.tick === 'number' &&
-    typeof value.cashUsd === 'number' &&
+    isFiniteInteger(value.schemaVersion) &&
+    isFiniteInteger(value.seed) &&
+    value.seed >= 0 &&
+    isFiniteInteger(value.tick) &&
+    value.tick >= 0 &&
+    isFiniteNumber(value.cashUsd) &&
     typeof value.companyName === 'string' &&
-    Number.isInteger(value.tick) &&
-    value.tick >= 0
+    value.companyName.trim().length > 0
   );
 }
 
@@ -40,7 +49,7 @@ export function serializeSave(save: SaveEnvelope): string {
 }
 
 export function saveToJson(save: SaveEnvelope): string {
-  return JSON.stringify(save);
+  return canonicalStringify(save);
 }
 
 export function parseSave(value: unknown): SaveEnvelope {
@@ -53,6 +62,9 @@ export function parseSave(value: unknown): SaveEnvelope {
   if (schemaVersion === undefined || schemaVersion === null) {
     throw new Error('Invalid save: missing schemaVersion');
   }
+  if (!isFiniteInteger(schemaVersion)) {
+    throw new Error('Invalid save: schemaVersion must be a finite integer');
+  }
   if (schemaVersion !== GAME_CONFIG.schemaVersion) {
     throw new Error(
       `Unsupported save schema version: ${String(schemaVersion)} (expected ${GAME_CONFIG.schemaVersion})`,
@@ -61,6 +73,14 @@ export function parseSave(value: unknown): SaveEnvelope {
   if (!isGameState(state)) {
     throw new Error('Invalid save: malformed game state');
   }
+  if (state.schemaVersion !== GAME_CONFIG.schemaVersion) {
+    throw new Error(
+      `Invalid save: state.schemaVersion does not match supported version ${GAME_CONFIG.schemaVersion}`,
+    );
+  }
+  if (!isFiniteInteger(seed) || seed < 0 || !isFiniteInteger(tick) || tick < 0) {
+    throw new Error('Invalid save: malformed envelope metadata');
+  }
   if (seed !== state.seed) {
     throw new Error('Invalid save: seed does not match state.seed');
   }
@@ -68,7 +88,7 @@ export function parseSave(value: unknown): SaveEnvelope {
     throw new Error('Invalid save: tick does not match state.tick');
   }
 
-  // Validate by reconstructing known shape (drops unknown fields).
+  // Rebuild a clean state from validated fields (drops unknown fields).
   const cleanState = createInitialState({
     seed: state.seed,
     cashUsd: state.cashUsd,
@@ -76,7 +96,7 @@ export function parseSave(value: unknown): SaveEnvelope {
   });
   const restored: GameState = {
     ...cleanState,
-    schemaVersion: state.schemaVersion,
+    schemaVersion: GAME_CONFIG.schemaVersion,
     seed: state.seed,
     tick: state.tick,
     cashUsd: state.cashUsd,

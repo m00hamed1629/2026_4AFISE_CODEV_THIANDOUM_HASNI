@@ -227,3 +227,66 @@ versionnée, sélecteurs, store Pinia, boucle rAF et HUD avec grille Canvas de d
 
 - Bilan M1 : commits, tests, fonctionnalités, problèmes et critères d'acceptation.
 - Validation humaine attendue avant tag `v0.2`.
+
+## Session 04 - 2026-12-08 - M1 : correctifs de robustesse post-audit
+
+### Objectif
+
+Appliquer les 4 corrections de robustesse demandées après l'audit lecture seule, sans élargir le périmètre M1.
+
+### Corrections appliquées
+
+1. **Sauvegarde (`src/engine/state/save.ts`)** : validation renforcée (nombres finis/entiers pour version/seed/tick, `cashUsd` fini, `companyName` non vide, cohérence `state.schemaVersion` avec la version supportée, métadonnées enveloppe cohérentes). L'état restauré est reconstruit à partir des champs validés.
+2. **Stockage local (`src/ui/stores/game.ts`)** : `saveLocal()` et `loadLocal()` protégés par try/catch avec message d'erreur UI explicite (quota/accès stockage).
+3. **Import fichier (`src/ui/App.vue`)** : lecture `file.text()` encadrée par try/catch/finally ; message explicite en cas d'échec, reset de l'input dans tous les cas.
+4. **Sérialisation canonique** : `saveToJson()` utilise désormais la sérialisation canonique (même voie que `serializeSave()`), utilisée pour localStorage/export. Compatibilité lecture préservée (`JSON.parse` accepte le JSON canonique ; les sauvegardes JSON existantes restent lisibles).
+
+### Tests
+
+- `src/tests/unit/save.spec.ts` adapté : vérifie l'égalité `saveToJson`/`serializeSave`, refuse les valeurs numériques non finies/invalides et refuse l'incohérence de `state.schemaVersion`.
+- Résultat ciblé : `save.spec.ts` 8/8 OK.
+- Vérifications complètes : `npm run format`, `npm run lint`, `npm run typecheck`, `npm run test` (41/41), `npm run build` verts.
+
+### Limites
+
+- Pas de nouveau tag, pas de validation M1 déclarée, pas de démarrage M2.
+- Les erreurs de stockage sont remontées en UI ; la politique de fallback (ex. mémoire seule) reste hors périmètre.
+
+## Session 05 - 2026-12-08 - M1 : validation et clôture
+
+### Objectif
+
+Obtenir la validation humaine définitive de M1, puis clôturer le jalon (commit unique, tag annoté,
+documentation), sans démarrer M2 ni élargir le périmètre fonctionnel.
+
+### Prompts clés
+
+1. **Revue ciblée du diff non commité** : robustesse de `parseSave()`, remontée des erreurs
+   `localStorage`/import fichier, compatibilité des sauvegardes v1, pertinence des tests.
+2. **Tests complémentaires demandés** : ancienne sauvegarde v1 non canonique, propriétés inconnues
+   ignorées, types invalides (`schemaVersion`, `companyName`, `state`), refus explicite des seeds
+   négatifs.
+3. **Validation humaine définitive de M1** : autorisation de commiter, de créer `v0.2` et de mettre à
+   jour la documentation ; M2 reste interdit sans nouvelle autorisation.
+
+### Production de l'IA
+
+- `engine/state/save.ts` : refus des seeds négatifs dans l'état et dans les métadonnées d'enveloppe.
+- `tests/unit/save.spec.ts` : quatre tests ajoutés (compatibilité v1 non canonique, propriétés
+  inconnues ignorées, types invalides, seeds négatifs) ; 12 tests de sauvegarde au total.
+- Documentation de clôture : `docs/milestones/M1.md` (statut, critères cochés, section Clôture),
+  `CHANGELOG.md` (`0.2.0`), `README.md`, `AGENTS.md` (état courant).
+- Vérifications finales : format, lint, typecheck, tests (8 fichiers, 45 tests), build.
+
+### Décisions humaines
+
+- M1 validé définitivement ; les critères d'acceptation sont satisfaits.
+- Commit de clôture et tag annoté `v0.2` autorisés.
+- M2 nécessitera une autorisation explicite ultérieure.
+
+### Limites
+
+- Aucun test UI automatisé pour `localStorage` et l'import fichier ; vérification par lecture de code
+  et essais navigateur.
+- Les paramètres M1 restent des calibrations provisoires.
+- Les systèmes `economySystem` et `eventsSystem` restent des no-op déclarés pour M2+.

@@ -51,18 +51,31 @@ export const useGameStore = defineStore('game', () => {
     return result;
   }
 
-  function saveLocal(): void {
-    localStorage.setItem(STORAGE_KEY, saveToJson(createSave(state.value)));
-    lastError.value = null;
+  function saveLocal(): boolean {
+    try {
+      localStorage.setItem(STORAGE_KEY, saveToJson(createSave(state.value)));
+      lastError.value = null;
+      return true;
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : 'erreur inconnue';
+      lastError.value = `Impossible d'enregistrer la sauvegarde locale : ${detail}`;
+      return false;
+    }
   }
 
   function loadLocal(): boolean {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      lastError.value = 'Aucune sauvegarde locale trouvée.';
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        lastError.value = 'Aucune sauvegarde locale trouvée.';
+        return false;
+      }
+      return importJson(raw);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : 'erreur inconnue';
+      lastError.value = `Impossible de lire la sauvegarde locale : ${detail}`;
       return false;
     }
-    return importJson(raw);
   }
 
   function exportJson(): string {
