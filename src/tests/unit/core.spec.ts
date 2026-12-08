@@ -10,12 +10,12 @@ describe('rng', () => {
   });
 
   it('matches golden values (regression)', () => {
-    expect(rng(42, 'weather', 0, 0)).toBeCloseTo(0.8148624808527529, 12);
-    expect(rng(42, 'weather', 0, 1)).toBeCloseTo(0.5996398630086333, 12);
-    expect(rng(42, 'weather', 1, 0)).toBeCloseTo(0.4649369134567678, 12);
-    expect(rng(42, 'market', 0, 0)).toBeCloseTo(0.9411631189286709, 12);
-    expect(rng(7, 'weather', 0, 0)).toBeCloseTo(0.7143325130455196, 12);
-    expect(rng(42, 'weather', 100, 5)).toBeCloseTo(0.11462410353124142, 12);
+    expect(rng(42, 'weather', 0, 0)).toBeCloseTo(0.6237134814728051, 12);
+    expect(rng(42, 'weather', 0, 1)).toBeCloseTo(0.3318983493372798, 12);
+    expect(rng(42, 'weather', 1, 0)).toBeCloseTo(0.6187062205281109, 12);
+    expect(rng(42, 'market', 0, 0)).toBeCloseTo(0.8412905710283667, 12);
+    expect(rng(7, 'weather', 0, 0)).toBeCloseTo(0.6680542116519064, 12);
+    expect(rng(42, 'weather', 100, 5)).toBeCloseTo(0.5501695342827588, 12);
   });
 
   it('returns values in [0, 1)', () => {

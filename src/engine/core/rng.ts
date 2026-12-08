@@ -18,8 +18,8 @@ function toUint32(value: number): number {
 
 function mix32(value: number): number {
   let x = toUint32(value + 0x9e37_79b9);
-  x = toUint32((x ^ (x >>> 16)) * 0x85eb_ca6b);
-  x = toUint32((x ^ (x >>> 13)) * 0xc2b2_ae35);
+  x = toUint32(Math.imul(x ^ (x >>> 16), 0x85eb_ca6b));
+  x = toUint32(Math.imul(x ^ (x >>> 13), 0xc2b2_ae35));
   return toUint32(x ^ (x >>> 16));
 }
 
