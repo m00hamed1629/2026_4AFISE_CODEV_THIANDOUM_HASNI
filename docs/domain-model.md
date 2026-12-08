@@ -1,7 +1,8 @@
 # Modèle de domaine - FILON
 
-> Statut : validé en M0 (2026-12-02). Toute évolution passe par une mise à jour de ce fichier et une
-> validation humaine.
+> Statut : validé en M0 (2026-12-02), **révisé en M2-0 (2026-12-08)** pour la grille 64 x 64 et les
+> mécanismes de géologie, de sauvegarde et de transport. Toute évolution passe par une mise à jour de
+> ce fichier et une validation humaine.
 >
 > Portée : mine **à ciel ouvert**, gisement **porphyre Cu-Au**, campagne de **6 ans**. La simulation
 > vise la fidélité des **processus et arbitrages** du domaine, pas la reproduction d'un site réel.
@@ -39,11 +40,11 @@ Références identifiées pour ancrer le modèle. **Aucune valeur numérique n'a
 | Paramètre                | Valeur cible         | Unité    | Note                           |
 | ------------------------ | -------------------- | -------- | ------------------------------ |
 | Cellule de la grille     | 20 x 20              | m        | maille de sélection            |
-| Grille                   | 48 x 48              | cellules | ~960 m de côté                 |
+| Grille                   | 64 x 64              | cellules | ~1 280 m de côté (M2-0)        |
 | Hauteur de gradin        | 10                   | m        | 8 gradins, profondeur max 80 m |
-| Bloc élémentaire         | 20 x 20 x 10 = 4 000 | m3       | ~10,8 kt à 2,7 t/m3            |
-| Roc total en place       | ~199                 | Mt       | 48 x 48 x 8 blocs              |
-| Minerai économique cible | ~45-55               | Mt       | à calibrer selon le cut-off    |
+| Bloc élémentaire         | 20 x 20 x 10 = 4 000 | m3       | ~10,4-11,6 kt à 2,6-2,9 t/m3   |
+| Roc total en place       | ~300-354             | Mt       | 64 x 64 x 8 blocs              |
+| Minerai économique cible | ~55-60               | Mt       | à calibrer selon le cut-off    |
 | Débit usine nominal      | 10                   | Mt/an    | ~27 kt/j                       |
 | Tick                     | 1                    | jour     | 3 postes de 8 h agrégés        |
 | Campagne                 | 2 190                | ticks    | 6 ans                          |
@@ -84,9 +85,14 @@ Modèle **2.5D** : chaque cellule porte une colonne de 1 à 8 blocs de 10 m.
 | `resourceClass`    | enum   | inferred / indicated / measured               |
 
 - **Génération** : simulation géostatistique 2D par niveau (SGS) avec variogramme seedé (pépite,
-  portée, palier). La vérité terrain est générée une fois, à partir de la seed.
+  portée, palier). La vérité terrain est une **fonction pure de `(seed, geologyVersion)`** : elle est
+  générée une fois, mémoïsée, et **jamais sauvegardée**. Au chargement, elle est régénérée à
+  l'identique avant toute lecture. Toute modification du générateur impose un incrément de
+  `geologyVersion` et une migration ou un refus explicite (ADR-0007).
 - **Estimation** : le joueur réalise des forages. Chaque forage échantillonne la vérité avec un bruit
-  analytique, puis un krigeage simple produit teneur estimée, variance et classification.
+  analytique déterministe, puis un krigeage simple local 2D par gradin produit teneur estimée,
+  variance et classification. Les estimations sont dérivées et mémoïsées, jamais sauvegardées ; un
+  repli IDW contrôlé est possible si le krigeage dépasse le budget de performance.
 - **Réconciliation** : au minage, la teneur réelle est révélée. L'écart estimation/réel est mesuré
   (indicateur de qualité géologique) et peut déclencher des surprises.
 - **Réserve** : quantité au-dessus du cut-off, corrigée par les facteurs miniers (dilution, pertes),
@@ -252,6 +258,10 @@ Un tick = un jour. Ordre fixe, documenté et testé :
 
 Chaque étape est une fonction pure ; l'ordre est fixe pour garantir le déterminisme.
 
+**Périmètre M2 :** seules les étapes 5 à 9 et la partie coûts de l'étape 11 sont actives. Les étapes
+marché, météo, personnel, engins individuels, vente, sécurité, environnement, social et aléas restent
+des no-op déclarés jusqu'à M3/M4. Le pipeline M2 est détaillé dans `docs/milestones/M2.md`.
+
 ## 8. Mécanismes de gestion clés
 
 ### 8.1 Teneur de coupure (cut-off grade)
@@ -316,50 +326,59 @@ possible, baisse de moral et hausse de la surveillance.
 
 ## 9. Hypothèses et simplifications
 
-| #   | Hypothèses                                                                | Justification                                          | Impact                                                |
-| --- | ------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------- |
-| H1  | Modèle 2.5D en colonnes, pas de 3D complète                               | lisibilité 2D, performance, suffisant pour les gradins | pas de géométrie complexe de veine                    |
-| H2  | Un métal principal (Cu) + un sous-produit (Au)                            | se concentre sur les arbitrages majeurs                | pas de polymétallique complet                         |
-| H3  | Trois postes agrégés en un tick journalier                                | évite la micro-gestion répétitive                      | pas de granularité horaire                            |
-| H4  | Prix exogènes, joueur preneur de prix                                     | le joueur ne domine pas le marché                      | pas d'influence du joueur sur le cours                |
-| H5  | Pas d'inflation ni de change                                              | simplifie la lecture économique                        | USD constant                                          |
-| H6  | Logistique analytique (files d'attente), pas d'agents camions individuels | performance et clarté                                  | animations seulement illustratives                    |
-| H7  | Usine modélisée par étages et courbes                                     | évite une simulation physico-chimique                  | pas de chimie détaillée                               |
-| H8  | Bilan d'eau agrégé, pas de modèle hydrogéologique                         | hors périmètre pédagogique                             | pas de nappe ni de transport de polluant              |
-| H9  | Pas de marché du travail concurrentiel                                    | évite la sur-complexité RH                             | salaires et recrutement simplifiés                    |
-| H10 | Pas de financement bancaire complexe                                      | une ligne de crédit suffit                             | pas de structure de dette                             |
-| H11 | Communauté et régulateur représentés par des jauges et des seuils         | lisibilité                                             | pas de négociation multi-parties                      |
-| H12 | Pas de couche fantaisiste dans le score                                   | exigence de fidélité                                   | la couche « légende » reste optionnelle et hors score |
-| H13 | Un seul site, pas de portefeuille de mines                                | périmètre du jeu                                       | pas de diversification                                |
-| H14 | Sauvegarde locale (navigateur), pas de compte en ligne                    | pas de backend, pas de secrets                         | pas de classement multijoueur                         |
-| H15 | La géologie est générée par SGS simplifiée (2D, variogramme unique)       | coût de développement                                  | pas de modélisation 3D réaliste                       |
+| #   | Hypothèses                                                                      | Justification                                          | Impact                                                    |
+| --- | ------------------------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------- |
+| H1  | Modèle 2.5D en colonnes, pas de 3D complète                                     | lisibilité 2D, performance, suffisant pour les gradins | pas de géométrie complexe de veine                        |
+| H2  | Un métal principal (Cu) + un sous-produit (Au)                                  | se concentre sur les arbitrages majeurs                | pas de polymétallique complet                             |
+| H3  | Trois postes agrégés en un tick journalier                                      | évite la micro-gestion répétitive                      | pas de granularité horaire                                |
+| H4  | Prix exogènes, joueur preneur de prix                                           | le joueur ne domine pas le marché                      | pas d'influence du joueur sur le cours                    |
+| H5  | Pas d'inflation ni de change                                                    | simplifie la lecture économique                        | USD constant                                              |
+| H6  | Logistique analytique (files d'attente), pas d'agents camions individuels       | performance et clarté                                  | animations seulement illustratives                        |
+| H7  | Usine modélisée par étages et courbes                                           | évite une simulation physico-chimique                  | pas de chimie détaillée                                   |
+| H8  | Bilan d'eau agrégé, pas de modèle hydrogéologique                               | hors périmètre pédagogique                             | pas de nappe ni de transport de polluant                  |
+| H9  | Pas de marché du travail concurrentiel                                          | évite la sur-complexité RH                             | salaires et recrutement simplifiés                        |
+| H10 | Pas de financement bancaire complexe                                            | une ligne de crédit suffit                             | pas de structure de dette                                 |
+| H11 | Communauté et régulateur représentés par des jauges et des seuils               | lisibilité                                             | pas de négociation multi-parties                          |
+| H12 | Pas de couche fantaisiste dans le score                                         | exigence de fidélité                                   | la couche « légende » reste optionnelle et hors score     |
+| H13 | Un seul site, pas de portefeuille de mines                                      | périmètre du jeu                                       | pas de diversification                                    |
+| H14 | Sauvegarde locale (navigateur), pas de compte en ligne                          | pas de backend, pas de secrets                         | pas de classement multijoueur                             |
+| H15 | La géologie est générée par SGS simplifiée (2D, variogramme unique)             | coût de développement                                  | pas de modélisation 3D réaliste                           |
+| H16 | La vérité géologique est dérivée de `(seed, geologyVersion)` et non sauvegardée | sauvegarde compacte et reproductible                   | coût de génération au chargement, générateur à versionner |
+| H17 | En M2, les coûts techniques sont calculés mais `cashUsd` n'est pas modifié      | la trésorerie n'a de sens qu'avec prix et ventes (M4)  | pas de faillite ni de retour financier en M2              |
+| H18 | Le parc d'engins est agrégé en M2 (pelles, camions)                             | suffisant pour le match factor                         | pas d'engin individuel, d'usure ni de panne avant M3      |
+| H19 | La rampe est un corridor logique qui ne bloque pas les blocs en M2              | simplifie la planification et le rendu                 | géométrie de rampe non vérifiée bloc par bloc             |
+| H20 | Deux classes de stock en M2 : basse teneur et tampon                            | lisibilité et bilan de masse                           | pas de ségrégation fine par type de minerai               |
 
 ## 10. Paramètres de calibration (provisoires)
 
 Tous ces paramètres sont **des ordres de grandeur à vérifier et à sourcer en M2**. Ils vivront dans
 `src/engine/config/balance/` avec unité et commentaire.
 
-| Paramètre               | Valeur de départ | Unité           | Statut                             |
-| ----------------------- | ---------------- | --------------- | ---------------------------------- |
-| Teneur moyenne Cu       | 0,45             | %               | ordre de grandeur porphyre         |
-| Teneur Au               | 0,15             | g/t             | ordre de grandeur                  |
-| Récupération Cu         | 88-92            | %               | à calibrer                         |
-| Teneur concentré        | 25-30            | % Cu            | à calibrer                         |
-| Ratio stérile/minerai   | 2-4              | t/t             | dépend du cut-off                  |
-| Coût minage             | 2,5-4,0          | USD/t déplacée  | à sourcer                          |
-| Coût traitement         | 8-12             | USD/t alimentée | à sourcer                          |
-| Prix Cu long terme      | 9 000            | USD/t           | **placeholder**, pas une prévision |
-| Prix Au long terme      | 2 400            | USD/oz          | **placeholder**, pas une prévision |
-| Facteur CO2 diesel      | 2,68             | kgCO2/L         | facteur usuel, à vérifier          |
-| Facteur CO2 électricité | 0,4              | kgCO2/kWh       | dépend du mix, à paramétrer        |
-| Eau par tonne traitée   | 0,5-1,0          | m3/t            | à calibrer                         |
-| LTIFR plafond           | 8,0              | /200 000 h      | seuil de notation, pas une norme   |
-| Taux d'actualisation    | 8                | %/an            | convention de projet               |
+| Paramètre               | Valeur de départ | Unité             | Statut                                       |
+| ----------------------- | ---------------- | ----------------- | -------------------------------------------- |
+| Teneur moyenne Cu       | 0,45             | %                 | ordre de grandeur porphyre                   |
+| Teneur Au               | 0,15             | g/t               | ordre de grandeur                            |
+| Récupération Cu         | 88-92            | %                 | à calibrer                                   |
+| Teneur concentré        | 25-30            | % Cu              | à calibrer                                   |
+| Ratio stérile/minerai   | 3,5-5,5          | t/t               | dépend du cut-off (grille 64 x 64)           |
+| Cut-off technique CuEq  | 0,20-0,40        | % CuEq            | calibration provisoire, à figer M2-3         |
+| Facteur de crédit Au    | 0,8-0,9          | % CuEq par g/t Au | dérivé des prix placeholder M0, à figer M2-3 |
+| Coût minage             | 2,5-4,0          | USD/t déplacée    | à sourcer                                    |
+| Coût traitement         | 8-12             | USD/t alimentée   | à sourcer                                    |
+| Prix Cu long terme      | 9 000            | USD/t             | **placeholder**, pas une prévision           |
+| Prix Au long terme      | 2 400            | USD/oz            | **placeholder**, pas une prévision           |
+| Facteur CO2 diesel      | 2,68             | kgCO2/L           | facteur usuel, à vérifier                    |
+| Facteur CO2 électricité | 0,4              | kgCO2/kWh         | dépend du mix, à paramétrer                  |
+| Eau par tonne traitée   | 0,5-1,0          | m3/t              | à calibrer                                   |
+| LTIFR plafond           | 8,0              | /200 000 h        | seuil de notation, pas une norme             |
+| Taux d'actualisation    | 8                | %/an              | convention de projet                         |
 
 ## 11. Questions ouvertes (à trancher avant M2/M4)
 
-1. **Granularité du plan de tir** : un plan par bloc ou un plan par zone de 3 x 3 blocs ?
-2. **Stockage** : combien de classes de teneur (2, 3, 5) ? Impact sur l'ergonomie.
+1. **Granularité du plan de tir** : un plan par bloc ou un plan par zone de 3 x 3 blocs ? M2 retient
+   une fragmentation agrégée par bloc ; le détail est renvoyé à M3/M5.
+2. **Stockage** : deux classes retenues en M2 (basse teneur, tampon). L'extension à 3-5 classes est
+   renvoyée à M4/M5 selon le besoin de blending et d'ergonomie.
 3. **Contrats de vente** : marché au comptant uniquement, ou contrats à terme avec pénalités ?
 4. **Financement** : ligne de crédit simple ou augmentation de capital avec dilution ?
 5. **Communauté** : jauges abstraites ou événements narratifs nominatifs ?

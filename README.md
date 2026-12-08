@@ -3,9 +3,10 @@
 > Serious game de simulation et de gestion d'une exploitation minière à ciel ouvert.
 > Projet universitaire ENSIM 4A FISE - binôme.
 
-**Statut : M1 (boucle de temps, état, déterminisme) terminé et validé.** Le cœur technique du jeu
-(état sérialisable, tick à pas fixe, RNG seedé, sauvegarde rechargeable) est en place ; le gisement
-et l'extraction arrivent au milestone M2.
+**Statut : M1 (boucle de temps, état, déterminisme) terminé et validé. M2-0 (cadrage documentaire)
+rédigé, en attente de validation humaine.** Le cœur technique du jeu (état sérialisable, tick à pas
+fixe, RNG seedé, sauvegarde rechargeable) est en place ; le gisement et l'extraction arrivent au
+milestone M2.
 
 ## Le jeu
 

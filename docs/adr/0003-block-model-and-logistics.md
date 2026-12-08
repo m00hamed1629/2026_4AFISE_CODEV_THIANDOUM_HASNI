@@ -1,6 +1,6 @@
 # ADR-0003 - Modèle de blocs 2.5D et logistique analytique
 
-- Statut : accepté
+- Statut : accepté, **amendé le 2026-12-08 (M2-0)**
 - Date : 2026-12-02
 - Décideurs : binôme (validation humaine)
 
@@ -38,3 +38,25 @@ temps de développement, en performance et en lisibilité.
 
 - 3D complète : rejetée pour le délai et la performance.
 - 2D sans élévation : rejetée car elle supprime deux mécaniques centrales.
+
+## Amendement M2-0 (2026-12-08)
+
+La grille de référence passe de **48 x 48** à **64 x 64** cellules, toujours avec 8 gradins de 10 m
+et des blocs de 20 x 20 x 10 m (4 000 m³). Cette révision est validée par l'humain lors du GO M2-0.
+
+| Élément                 | M0 (48 x 48) | M2 (64 x 64) |
+| ----------------------- | -----------: | -----------: |
+| Cellules                |        2 304 |        4 096 |
+| Blocs                   |       18 432 |       32 768 |
+| Roche totale indicative |      ~199 Mt |      ~354 Mt |
+| Côté de la mine         |       ~960 m |     ~1 280 m |
+| Minerai cible           |     45–55 Mt |     55–60 Mt |
+
+Conséquences :
+
+- La contrainte de pente et la rampe restent identiques dans leur principe.
+- Le budget de performance est redéfini pour 64 x 64 (voir `docs/milestones/M2.md`) : le rendu Canvas
+  reste adapté, la géostatistique passe en voisinage local et le transport est mémoïsé.
+- La logistique reste analytique (match factor), sans agents camions.
+- Les décisions de génération et d'estimation sont précisées dans l'ADR-0007 ; celles de pente, de
+  rampe et de transport dans l'ADR-0009.

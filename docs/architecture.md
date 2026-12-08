@@ -1,6 +1,7 @@
 # Architecture - FILON
 
-> Statut : validé en M0 (2026-12-02). Les ADR associés sont dans `docs/adr/`.
+> Statut : validé en M0 (2026-12-02), **mis à jour en M2-0 (2026-12-08)** pour la grille 64 x 64,
+> la sauvegarde v2 et le pipeline M2. Les ADR associés sont dans `docs/adr/`.
 
 ## 1. Vue d'ensemble
 
@@ -64,6 +65,17 @@ type System = (state: GameState, context: TickContext) => GameState;
 `TickContext` contient le tick courant, les flux RNG et les paramètres de config. L'ordre est
 déclaré une seule fois dans `systems/pipeline.ts` (M1) et testé.
 
+Pipeline M2 (ordre fixe) :
+
+```text
+exploration -> plan -> drilling -> blasting -> loading -> hauling
+            -> stockpile -> processing -> accounting -> clock
+```
+
+`clock` reste en dernière position. Les placeholders M1 `economySystem` et `eventsSystem` sont
+remplacés par les systèmes M2. Les systèmes M3/M4 (personnel, maintenance, marché, sécurité,
+environnement) restent hors pipeline tant qu'ils ne sont pas implémentés.
+
 ## 5. Déterminisme
 
 - Aucun appel à `Math.random()` ni à `Date.now()` dans `engine/`.
@@ -72,7 +84,10 @@ déclaré une seule fois dans `systems/pipeline.ts` (M1) et testé.
 - L'horloge est un compteur de ticks, pas le temps système.
 - Test de référence : deux exécutions avec la même seed et les mêmes commandes produisent un état
   identique (hash canonique de l'état).
-- Les sauvegardes portent `schemaVersion` et `seed`.
+- Les sauvegardes portent `schemaVersion`, `engineVersion` et `geologyVersion`.
+- La vérité géologique est une fonction pure de `(seed, geologyVersion)` : elle n'est pas sauvegardée
+  et est régénérée à l'identique au chargement (ADR-0007).
+- Les estimations sont dérivées des forages et de la vérité, mémoïsées, jamais sérialisées.
 
 ## 6. État, commandes, sélecteurs
 
@@ -82,10 +97,15 @@ déclaré une seule fois dans `systems/pipeline.ts` (M1) et testé.
 
 ```ts
 type Command =
-  | { type: 'SET_CUTOFF'; value: number }
-  | { type: 'ASSIGN_EQUIPMENT'; equipmentId: string; blockId: string }
-  | { type: 'SELL_CONCENTRATE'; tons: number }
-  | { type: 'SCHEDULE_MAINTENANCE'; equipmentId: string };
+  | { type: 'SET_CUTOFF'; cuEqPct: number }
+  | { type: 'SET_STOCKPILE_CUTOFF'; cuEqPct: number }
+  | { type: 'DRILL_HOLE'; x: number; y: number; depthBenches: number }
+  | { type: 'QUEUE_BLOCK'; x: number; y: number }
+  | { type: 'QUEUE_AREA'; x0: number; y0: number; x1: number; y1: number }
+  | { type: 'CLEAR_QUEUE' }
+  | { type: 'SET_FLEET'; shovels: number; trucks: number }
+  | { type: 'SET_PLANT_SETTINGS'; grindP80Mm: number }
+  | { type: 'ADVANCE_DAYS'; days: number };
 ```
 
 - `applyCommand(state, command)` valide puis retourne un nouvel état.
@@ -96,27 +116,38 @@ type Command =
 
 - Canvas 2D, une seule surface, couches dessinées dans l'ordre : fond, relief/gradins, rampes,
   verses, engins, overlays (poussière, eau), sélection.
-- La grille fait 48 x 48 cellules : le rendu par cellule est trivial, pas besoin de WebGL.
+- La grille fait 64 x 64 cellules (48 x 48 en M0, révisée en M2-0) : le rendu par cellule reste
+  simple, pas besoin de WebGL.
 - L'UI Vue entoure le canvas (HUD, panneaux) ; aucun composant Vue par cellule.
 - Boucle de rendu `requestAnimationFrame` ; la simulation avance par ticks, le rendu interpole.
 
 ## 8. Persistance
 
 - Sauvegarde locale (`localStorage` ou IndexedDB selon la taille en M1).
-- Format : `{ schemaVersion, seed, tick, state }`.
-- Migration explicite par version ; une sauvegarde inconnue est refusée avec un message clair.
+- M2 : format v2 `{ schemaVersion, engineVersion, geologyVersion, seed, tick, state }`, DTO
+  explicite séparé de l'état runtime.
+- Lecture v2 puis fallback v1 ; écriture toujours en v2 ; migration en mémoire et **non
+  destructive** (la clé `filon.save.v1` n'est pas supprimée). Voir ADR-0008.
+- Une sauvegarde inconnue est refusée avec un message clair ; une v1 invalide est rejetée avant
+  migration.
+- Aucune vérité géologique ni estimation dérivée n'est sérialisée.
 - Pas de compte, pas de serveur, pas de donnée personnelle.
 
 ## 9. Performance
 
-| Cible                    | Budget                      |
-| ------------------------ | --------------------------- |
-| Tick de simulation       | < 5 ms                      |
-| Rendu                    | 60 fps                      |
-| Taille du bundle initial | < 300 kB gzip (hors assets) |
-| Mémoire                  | < 150 Mo                    |
+| Cible                              | Budget                               |
+| ---------------------------------- | ------------------------------------ |
+| Tick de simulation                 | médiane < 2 ms, p95 < 5 ms           |
+| Génération du gisement 64 x 64 x 8 | médiane ≤ 800 ms                     |
+| Dijkstra complet 64 x 64           | médiane ≤ 30 ms, p95 ≤ 60 ms         |
+| Scénario 365 ticks                 | ≤ 3 s moteur, hors génération        |
+| Sauvegarde v2                      | ≤ 512 Ko, sérialisation ≤ 50 ms      |
+| Rendu                              | 60 fps                               |
+| Taille du bundle initial           | < 300 kB gzip (hors assets)          |
+| Mémoire                            | < 150 Mo (moteur + gisement ≤ 64 Mo) |
 
-Les grilles utilisent des `TypedArray` en mémoire et sont converties à la sauvegarde.
+Les grilles utilisent des `TypedArray` en mémoire et sont converties à la sauvegarde. Le détail des
+cibles et la méthode de mesure figurent dans `docs/milestones/M2.md`.
 
 ## 10. Tests
 
@@ -157,12 +188,14 @@ Dockerfile
 ```text
 src/
   engine/
-    core/        rng.ts, ids.ts, math.ts
-    domain/      deposit.ts, equipment.ts, personnel.ts, plant.ts, market.ts
-    systems/     extraction.ts, hauling.ts, processing.ts, maintenance.ts,
-                 safety.ts, environment.ts, market.ts, scoring.ts, pipeline.ts
-    state/       game-state.ts, commands.ts, selectors.ts, save.ts
-    config/      constants.ts, balance/*.json
+    core/        rng.ts, hash.ts, date.ts, version.ts, grid.ts, geostat.ts
+    domain/      geology.ts, mine.ts, plant.ts, equipment.ts, personnel.ts, market.ts
+    systems/     exploration.ts, plan.ts, drilling.ts, blasting.ts, loading.ts,
+                 hauling.ts, stockpile.ts, processing.ts, accounting.ts, pipeline.ts
+                 (M3+ : maintenance.ts, safety.ts, environment.ts, market.ts, scoring.ts)
+    state/       game-state.ts, serialization.ts, commands.ts, selectors.ts, save.ts
+    config/      constants.ts, balance/geology.ts, balance/mining.ts, balance/plant.ts
+    sim/         tick.ts, context.ts
     index.ts
   ui/
     App.vue
@@ -184,13 +217,22 @@ src/
 - [ADR-0004](adr/0004-deterministic-simulation.md) - déterminisme et RNG par flux
 - [ADR-0005](adr/0005-canvas-rendering.md) - rendu Canvas 2D
 - [ADR-0006](adr/0006-multi-criteria-scoring.md) - score multicritère
+- [ADR-0007](adr/0007-deterministic-geology.md) - géologie déterministe et estimation
+- [ADR-0008](adr/0008-save-v2-migration.md) - sauvegarde v2 et migration depuis v1
+- [ADR-0009](adr/0009-mine-planning-and-hauling.md) - planification, pente et transport
+
+L'ADR-0003 est amendé en M2-0 pour la grille 64 x 64.
 
 ## 15. Risques techniques
 
-| Risque                       | Mitigation                                                   |
-| ---------------------------- | ------------------------------------------------------------ |
-| Dérive du déterminisme       | RNG par flux dès M1, test de hash d'état                     |
-| Lenteur du tick              | profilage des M2, grilles en TypedArray                      |
-| Équilibrage impossible       | scénarios de calibration, paramètres externalisés            |
-| Scope creep                  | hors-périmètre explicite par milestone                       |
-| Divergence Docker local / CI | même image épinglée, build vérifié en CI (Linux) et en local |
+| Risque                       | Mitigation                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| Dérive du déterminisme       | RNG par flux dès M1, test de hash d'état                                              |
+| Géologie non reproductible   | vérité dérivée de `(seed, geologyVersion)`, hash du gisement, tests inter-navigateurs |
+| Lenteur de la génération     | SGS 2D par gradin, voisinage local, `TypedArray`, cache, repli IDW documenté          |
+| Sauvegarde v2 trop lourde    | DTO compact, aucune vérité ni estimation sérialisée                                   |
+| Migration v1 fragile         | fixture réelle, rejet avant migration, fallback de clé, test à tick avancé            |
+| Lenteur du tick              | profilage des M2, grilles en TypedArray                                               |
+| Équilibrage impossible       | scénarios de calibration, paramètres externalisés                                     |
+| Scope creep                  | hors-périmètre explicite par milestone                                                |
+| Divergence Docker local / CI | même image épinglée, build vérifié en CI (Linux) et en local                          |

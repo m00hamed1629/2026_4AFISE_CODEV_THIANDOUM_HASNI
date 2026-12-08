@@ -290,3 +290,73 @@ documentation), sans démarrer M2 ni élargir le périmètre fonctionnel.
   et essais navigateur.
 - Les paramètres M1 restent des calibrations provisoires.
 - Les systèmes `economySystem` et `eventsSystem` restent des no-op déclarés pour M2+.
+
+## Session 06 - 2026-12-08 - M2-0 : cadrage documentaire
+
+### Objectif
+
+Préparer M2 sans écrire de code : figer les décisions structurantes, rédiger la spécification du
+milestone et les ADR, mettre à jour le modèle de domaine et l'architecture. M2-1 reste interdit
+jusqu'à une validation humaine explicite.
+
+### Prompts clés
+
+1. **Consolidation du cadrage** : distinguer l'indispensable du reporté, préciser la génération
+   déterministe, la migration v1 → v2, les invariants physiques, les cibles de performance 64 x 64,
+   les contrats M3/M4 et la charge de travail.
+2. **GO M2-0** : validation de la grille 64 x 64, du cut-off technique CuEq, de la trésorerie
+   inchangée, de la géologie non stockée, du krigeage 2D, de Dijkstra, du parc agrégé, des deux
+   classes de stock, de l'UI minimale et de la migration non destructive. Le bilan de masse et la
+   conservation du métal sont déclarés prioritaires.
+3. **Livrables** : `M2.md`, ADR-0007/0008/0009, journal et références architecturales, sans code,
+   sans commit ni tag.
+
+### Production de l'IA
+
+- `docs/milestones/M2.md` : objectif, périmètre indispensable/simplifié/reporté, modèle géologique,
+  architecture moteur, état et sauvegarde v2, commandes et sélecteurs, invariants, performance,
+  incréments et charge, critères d'acceptation, tests, risques, dépendances M3-M6.
+- `docs/adr/0007-deterministic-geology.md` : vérité dérivée de `(seed, geologyVersion)`, SGS 2D,
+  krigeage local, repli IDW, cut-off technique.
+- `docs/adr/0008-save-v2-migration.md` : schéma v2, validation, migration pure v1 → v2, clé
+  `filon.save.v2` avec fallback, migration non destructive.
+- `docs/adr/0009-mine-planning-and-hauling.md` : extraction descendante, pente, rampe logique,
+  Dijkstra mémoïsé, repli analytique, parc agrégé et match factor.
+- `docs/adr/0003-block-model-and-logistics.md` : amendement M2-0 pour la grille 64 x 64.
+- `docs/adr/0005-canvas-rendering.md` : contexte de grille mis à jour, sans changer le choix Canvas.
+- `docs/domain-model.md` : géométrie 64 x 64, hypothèses H16-H20, cut-off technique, périmètre du
+  pipeline M2, questions de stockage et de plan de tir mises à jour.
+- `docs/architecture.md` : pipeline M2, déterminisme géologique, commandes, persistance v2,
+  performances, arborescence cible et liens ADR.
+- `README.md` : statut M2-0 en attente de validation.
+- `AGENTS.md` : état courant mis à jour, sans modifier les règles de collaboration.
+
+### Décisions humaines consignées
+
+- Grille de jeu : 64 x 64 x 8, avec révision explicite de l'ADR-0003.
+- Cut-off technique CuEq avec crédit Au fixe ; prix, ventes et revenus restent en M4.
+- Coûts calculés en M2, `cashUsd` non modifié.
+- Vérité géologique déterministe depuis `(seed, geologyVersion)`, non stockée.
+- Estimation par krigeage simple local 2D par gradin, repli IDW contrôlé si nécessaire.
+- Transport par Dijkstra sur rampe, avec cache par version d'extraction.
+- Parc agrégé en M2 ; engins individuels en M3.
+- Deux classes de stock en M2.
+- UI fonctionnelle minimale ; UX finale en M5.
+- Lecture v1/v2, écriture v2, migration non destructive.
+
+### Vérifications
+
+- Aucun code fonctionnel, aucun commit, aucun tag, aucun démarrage de M2-1.
+- Documents relus pour cohérence avec M1 (`v0.2.0`) et avec les ADR existants.
+- Vérifications exécutées malgré l'absence de changement exécutable : `format:check`, `lint`,
+  `typecheck` + `build`, `test` (8 fichiers, 45 tests) verts. Le socle M1 reste intact.
+
+### Limites et ambiguïtés restantes
+
+- Les valeurs de calibration (crédit Au, cut-offs, seuils de classification, pente, variogramme,
+  courbes de récupération) restent provisoires ; elles seront figées en M2-1/M2-3/M2-4.
+- La valeur initiale de `geologyVersion` et la procédure de gel du générateur restent à décider.
+- Le critère exact de repli IDW et le seuil de bascule du Dijkstra analytique restent à trancher
+  après benchmark.
+- Le périmètre précis de l'UI minimale M2 et le nommage des deux classes de stock restent ouverts.
+- M2-0 attend la validation humaine avant M2-1 ; aucun engagement de date n'est pris.

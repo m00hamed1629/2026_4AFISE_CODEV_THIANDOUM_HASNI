@@ -6,7 +6,8 @@
 
 ## Contexte
 
-La vue de la mine est une grille de 48 x 48 cellules avec plusieurs couches (relief, gradins,
+La vue de la mine est une grille de 64 x 64 cellules (48 x 48 en M0, portée à 64 x 64 par
+l'amendement M2-0 de l'ADR-0003) avec plusieurs couches (relief, gradins,
 rampes, engins, overlays). L'interface doit rester fluide et le rendu doit rester indépendant de la
 réactivité Vue.
 
