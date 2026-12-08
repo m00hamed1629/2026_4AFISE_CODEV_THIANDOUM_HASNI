@@ -4,7 +4,7 @@
  * All values are provisional calibration assumptions (not sourced from a
  * real feasibility study). Units are noted in comments.
  */
-import { SCHEMA_VERSION } from '../core/version'
+import { SCHEMA_VERSION } from '../core/version';
 
 export const GAME_CONFIG = {
   schemaVersion: SCHEMA_VERSION,
@@ -35,6 +35,6 @@ export const GAME_CONFIG = {
 
   /** Max days for ADVANCE_DAYS command. */
   maxAdvanceDays: 30,
-} as const
+} as const;
 
-export type SimSpeed = (typeof GAME_CONFIG.speeds)[number]
+export type SimSpeed = (typeof GAME_CONFIG.speeds)[number];
