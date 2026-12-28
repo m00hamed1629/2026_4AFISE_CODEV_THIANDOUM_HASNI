@@ -16,6 +16,8 @@ export const operationsSystem: System = (state: GameState): GameState => {
     const producedConcentrateTonnes = recoveredCuTonnes / (c.concentrateGradePct / 100);
     const processingCostUsd = feedTonnes * c.processingCostUsdPerTonne;
 
+    const tailingsTonnes = feedTonnes - producedConcentrateTonnes;
+
     next = {
       ...state,
       cashUsd: state.cashUsd - processingCostUsd,
@@ -23,6 +25,7 @@ export const operationsSystem: System = (state: GameState): GameState => {
       oreStockCuTonnes: state.oreStockCuTonnes - feedCuTonnes,
       concentrateTonnes: state.concentrateTonnes + producedConcentrateTonnes,
       concentrateCuTonnes: state.concentrateCuTonnes + recoveredCuTonnes,
+      tailingsTonnes: state.tailingsTonnes + tailingsTonnes,
     };
   }
 

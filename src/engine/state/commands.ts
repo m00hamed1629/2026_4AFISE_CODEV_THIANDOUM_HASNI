@@ -85,15 +85,15 @@ function applyExtractBlock(state: GameState, x: number, y: number): CommandResul
   const extractedByColumn = [...state.extractedByColumn];
   extractedByColumn[index] = surface.extractedCount + 1;
 
-  const copperTonnes = isOreGrade(gradePct, state.cutoffGradePct)
-    ? (c.blockTonnes * gradePct) / 100
-    : 0;
+  const isOre = isOreGrade(gradePct, state.cutoffGradePct);
+  const copperTonnes = isOre ? (c.blockTonnes * gradePct) / 100 : 0;
   const next: GameState = {
     ...state,
     cashUsd: state.cashUsd - cost,
     extractedByColumn,
     blocksExtractedToday: state.blocksExtractedToday + 1,
-    oreStockTonnes: state.oreStockTonnes + (copperTonnes > 0 ? c.blockTonnes : 0),
+    wasteTonnes: state.wasteTonnes + (isOre ? 0 : c.blockTonnes),
+    oreStockTonnes: state.oreStockTonnes + (isOre ? c.blockTonnes : 0),
     oreStockCuTonnes: state.oreStockCuTonnes + copperTonnes,
     copperMinedTonnes: state.copperMinedTonnes + copperTonnes,
   };

@@ -274,8 +274,16 @@ function onReset(): void {
             </dd>
           </div>
           <div>
-            <dt>Profit net</dt>
-            <dd>{{ formatCash(store.score.profitUsd) }}</dd>
+            <dt>Stériles / résidus</dt>
+            <dd>{{ formatTonnes(store.state.wasteTonnes) }} / {{ formatTonnes(store.state.tailingsTonnes) }} t</dd>
+          </div>
+          <div>
+            <dt>Coût de réhabilitation</dt>
+            <dd>{{ formatCash(store.score.rehabilitationCostUsd) }}</dd>
+          </div>
+          <div>
+            <dt>Profit net (après réhab.)</dt>
+            <dd>{{ formatCash(store.score.netResultUsd) }}</dd>
           </div>
           <div>
             <dt>Score démo (Econ / Op)</dt>
@@ -588,4 +596,5 @@ h1 {
   }
 }
 </style>
+
 

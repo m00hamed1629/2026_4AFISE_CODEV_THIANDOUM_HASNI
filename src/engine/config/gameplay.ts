@@ -51,6 +51,9 @@ export const GAMEPLAY_CONFIG = {
   /** Fixed daily site cost, USD/day (game calibration). */
   fixedCostUsdPerDay: 50_000,
 
+  /** Closure provision, USD/t of waste rock accumulated (provisional game value). */
+  rehabilitationCostUsdPerTonneWaste: 4,
+
   /** Monthly copper price, USD/t and relative variation (game calibration). */
   copperPriceBaseUsdPerTonne: 9_000,
   copperPriceVariation: 0.2,

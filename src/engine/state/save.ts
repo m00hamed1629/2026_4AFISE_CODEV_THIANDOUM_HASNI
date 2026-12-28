@@ -107,6 +107,8 @@ function validateStateFields(value: unknown): Record<string, unknown> {
     throw new Error('Invalid save: malformed cutoffGradePct');
   }
   const numericFields = [
+    s.wasteTonnes,
+    s.tailingsTonnes,
     s.oreStockTonnes,
     s.oreStockCuTonnes,
     s.concentrateTonnes,
@@ -142,6 +144,8 @@ function rebuildState(s: Record<string, unknown>): GameState {
     extractedByColumn: [...(s.extractedByColumn as number[])],
     blocksExtractedToday: s.blocksExtractedToday as number,
     cutoffGradePct: s.cutoffGradePct as number,
+    wasteTonnes: s.wasteTonnes as number,
+    tailingsTonnes: s.tailingsTonnes as number,
     oreStockTonnes: s.oreStockTonnes as number,
     oreStockCuTonnes: s.oreStockCuTonnes as number,
     concentrateTonnes: s.concentrateTonnes as number,
@@ -185,6 +189,26 @@ function migrateV2ToV3(value: Record<string, unknown>): SaveEnvelope {
     ...state,
     schemaVersion: GAME_CONFIG.schemaVersion,
     cutoffGradePct: GAMEPLAY_CONFIG.defaultCutoffGradePct,
+    wasteTonnes: 0,
+    tailingsTonnes: 0,
+  });
+  if (seed !== migrated.seed) throw new Error('Invalid save: seed does not match state.seed');
+  if (tick !== migrated.tick) throw new Error('Invalid save: tick does not match state.tick');
+  return createSave(migrated);
+}
+
+function migrateV3ToV4(value: Record<string, unknown>): SaveEnvelope {
+  const { seed, tick, state } = value;
+  if (!isRecord(state)) throw new Error('Invalid save: malformed game state');
+  if (!isFiniteInteger(seed) || seed < 0 || !isFiniteInteger(tick) || tick < 0) {
+    throw new Error('Invalid save: malformed envelope metadata');
+  }
+  // v3 had no waste/tailings history; zero is documented as a conservative default.
+  const migrated = rebuildState({
+    ...state,
+    schemaVersion: GAME_CONFIG.schemaVersion,
+    wasteTonnes: 0,
+    tailingsTonnes: 0,
   });
   if (seed !== migrated.seed) throw new Error('Invalid save: seed does not match state.seed');
   if (tick !== migrated.tick) throw new Error('Invalid save: tick does not match state.tick');
@@ -227,6 +251,9 @@ export function parseSave(value: unknown): SaveEnvelope {
   }
   if (schemaVersion === 2) {
     return migrateV2ToV3(value);
+  }
+  if (schemaVersion === 3) {
+    return migrateV3ToV4(value);
   }
   if (schemaVersion !== GAME_CONFIG.schemaVersion) {
     throw new Error(
