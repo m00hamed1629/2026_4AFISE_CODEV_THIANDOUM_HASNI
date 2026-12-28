@@ -1,25 +1,33 @@
 import { GAMEPLAY_CONFIG } from '../config/gameplay';
 import { rng } from '../core/rng';
+import { getBreakdownProbabilityPerDay, getMaintenanceDailyCostUsd } from '../domain/maintenance';
 import { endIfBankrupt, type GameState } from '../state/game-state';
 import type { System } from '../sim/context';
 
-/** Resolves plant breakdowns before the daily processing step. */
+/** Charges preventive maintenance, resolves breakdowns and runs daily breakdown draws. */
 export const incidentsSystem: System = (state: GameState, context) => {
   if (state.endReason !== null) return state;
   const c = GAMEPLAY_CONFIG;
+  const maintenanceCost = getMaintenanceDailyCostUsd(state.preventiveMaintenanceEnabled);
+  const next: GameState =
+    maintenanceCost > 0
+      ? endIfBankrupt({ ...state, cashUsd: state.cashUsd - maintenanceCost })
+      : state;
+  if (next.endReason !== null) return next;
 
-  if (state.plantDownDays > 0) {
-    return { ...state, plantDownDays: state.plantDownDays - 1 };
+  if (next.plantDownDays > 0) {
+    return { ...next, plantDownDays: next.plantDownDays - 1 };
   }
 
-  if (rng(context.seed, 'incidents', context.tick, 0) < c.breakdownProbabilityPerDay) {
+  const probability = getBreakdownProbabilityPerDay(next.preventiveMaintenanceEnabled);
+  if (rng(context.seed, 'incidents', context.tick, 0) < probability) {
     return endIfBankrupt({
-      ...state,
+      ...next,
       plantDownDays: c.breakdownDurationDays,
-      breakdownCount: state.breakdownCount + 1,
-      cashUsd: state.cashUsd - c.breakdownRepairCostUsd,
+      breakdownCount: next.breakdownCount + 1,
+      cashUsd: next.cashUsd - c.breakdownRepairCostUsd,
     });
   }
 
-  return state;
+  return next;
 };

@@ -152,6 +152,11 @@ function onSafetyChange(event: Event): void {
   store.setSafetyBudget(Number(target.value) as 0 | 1 | 2);
 }
 
+function onMaintenanceChange(event: Event): void {
+  const target = event.target as HTMLSelectElement;
+  store.setPreventiveMaintenance(target.value === 'on');
+}
+
 function onSave(): void {
   store.saveLocal();
 }
@@ -296,6 +301,26 @@ function onReset(): void {
           200 000 USD/incident).</span
         >
       </div>
+      <div class="control-group cutoff-group">
+        <label class="cutoff-label" for="maintenance-select">Maintenance préventive</label>
+        <select
+          id="maintenance-select"
+          class="btn"
+          :value="store.state.preventiveMaintenanceEnabled ? 'on' : 'off'"
+          @change="onMaintenanceChange"
+        >
+          <option value="off">Corrective seule (0 USD/j)</option>
+          <option value="on">
+            Préventive ({{ formatCash(GAMEPLAY_CONFIG.preventiveMaintenanceCostUsdPerDay) }}/j, -{{
+              Math.round(GAMEPLAY_CONFIG.preventiveMaintenanceBreakdownReduction * 100)
+            }}
+            % pannes)
+          </option>
+        </select>
+        <span class="muted cutoff-help"
+          >Réduit la probabilité de panne d'usine (3 %/j de base) contre un coût quotidien.</span
+        >
+      </div>
       <div class="control-group">
         <button class="btn" type="button" @click="onSave">Sauvegarder</button>
         <button class="btn" type="button" @click="onLoad">Charger</button>
@@ -398,7 +423,10 @@ function onReset(): void {
                   : 'En service'
               }}
               · {{ store.operations.breakdownCount }}
-              {{ store.operations.breakdownCount > 1 ? 'pannes' : 'panne' }}
+              {{ store.operations.breakdownCount > 1 ? 'pannes' : 'panne' }} · maintenance
+              {{ store.operations.preventiveMaintenanceEnabled ? 'préventive' : 'corrective' }}
+              ({{ formatCash(store.operations.maintenanceDailyCostUsd) }}/j, risque
+              {{ store.operations.breakdownRiskPct.toFixed(1) }} %/j)
             </dd>
           </div>
           <div>

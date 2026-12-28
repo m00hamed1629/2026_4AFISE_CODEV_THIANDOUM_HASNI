@@ -10,7 +10,8 @@ export type Command =
   | { readonly type: 'EXTRACT_BLOCK'; readonly x: number; readonly y: number }
   | { readonly type: 'SELL_CONCENTRATE' }
   | { readonly type: 'SET_CUTOFF'; readonly cutoffGradePct: number }
-  | { readonly type: 'SET_SAFETY_BUDGET'; readonly level: 0 | 1 | 2 };
+  | { readonly type: 'SET_SAFETY_BUDGET'; readonly level: 0 | 1 | 2 }
+  | { readonly type: 'SET_PREVENTIVE_MAINTENANCE'; readonly enabled: boolean };
 
 export type CommandErrorCode =
   | 'INVALID_COMMAND'
@@ -22,7 +23,8 @@ export type CommandErrorCode =
   | 'EXTRACTION_LIMIT_REACHED'
   | 'NO_CONCENTRATE'
   | 'INVALID_CUTOFF'
-  | 'INVALID_SAFETY_BUDGET';
+  | 'INVALID_SAFETY_BUDGET'
+  | 'INVALID_MAINTENANCE';
 
 export interface CommandSuccess {
   readonly ok: true;
@@ -148,6 +150,13 @@ function applySetSafetyBudget(state: GameState, level: number): CommandResult {
   return { ok: true, state: { ...state, safetyBudgetLevel: level } };
 }
 
+function applySetPreventiveMaintenance(state: GameState, enabled: unknown): CommandResult {
+  if (typeof enabled !== 'boolean') {
+    return fail(state, 'INVALID_MAINTENANCE', 'Preventive maintenance flag must be a boolean');
+  }
+  return { ok: true, state: { ...state, preventiveMaintenanceEnabled: enabled } };
+}
+
 export function applyCommand(state: GameState, command: Command): CommandResult {
   if (state.endReason !== null) {
     return fail(state, 'GAME_OVER', 'The game has ended');
@@ -164,6 +173,8 @@ export function applyCommand(state: GameState, command: Command): CommandResult 
       return applySetCutoff(state, command.cutoffGradePct);
     case 'SET_SAFETY_BUDGET':
       return applySetSafetyBudget(state, command.level);
+    case 'SET_PREVENTIVE_MAINTENANCE':
+      return applySetPreventiveMaintenance(state, command.enabled);
     default:
       return fail(
         state,

@@ -242,3 +242,34 @@ it('rejects malformed safety fields', () => {
     /safety/i,
   );
 });
+
+it('migrates a legacy v5 save by defaulting preventive maintenance off', () => {
+  const base = {
+    ...createInitialState({ seed: 13, tick: 7, cashUsd: 3_000_000, companyName: 'V5 Mine' }),
+    schemaVersion: 5,
+  } as const;
+  const v5State = { ...base };
+  delete (v5State as Record<string, unknown>).preventiveMaintenanceEnabled;
+  const loaded = parseSave({
+    schemaVersion: 5,
+    engineVersion: '0.3.0',
+    geologyVersion: GAMEPLAY_CONFIG.geologyVersion,
+    seed: 13,
+    tick: 7,
+    state: v5State,
+  });
+  expect(loaded.schemaVersion).toBe(GAME_CONFIG.schemaVersion);
+  expect(loaded.state.preventiveMaintenanceEnabled).toBe(false);
+  expect(loaded.state.tick).toBe(7);
+  expect(loaded.state.cashUsd).toBe(3_000_000);
+});
+
+it('rejects a malformed preventive maintenance field', () => {
+  const save = createSave(createInitialState({ seed: 5 }));
+  expect(() =>
+    parseSave({
+      ...save,
+      state: { ...save.state, preventiveMaintenanceEnabled: 'yes' },
+    }),
+  ).toThrow(/preventiveMaintenanceEnabled/i);
+});

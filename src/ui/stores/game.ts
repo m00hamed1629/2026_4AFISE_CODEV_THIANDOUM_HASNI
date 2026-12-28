@@ -24,6 +24,7 @@ const ERROR_MESSAGES: Record<CommandErrorCode, string> = {
   NO_CONCENTRATE: 'Aucun concentré disponible à la vente.',
   INVALID_CUTOFF: 'Seuil de coupure invalide (0,10 a 0,60 %, pas de 0,05 %).',
   INVALID_SAFETY_BUDGET: 'Niveau de prévention invalide.',
+  INVALID_MAINTENANCE: 'Réglage de maintenance préventive invalide.',
 };
 
 export const useGameStore = defineStore('game', () => {
@@ -80,6 +81,10 @@ export const useGameStore = defineStore('game', () => {
 
   function setSafetyBudget(level: 0 | 1 | 2): CommandResult {
     return commitResult(applyCommand(state.value, { type: 'SET_SAFETY_BUDGET', level }));
+  }
+
+  function setPreventiveMaintenance(enabled: boolean): CommandResult {
+    return commitResult(applyCommand(state.value, { type: 'SET_PREVENTIVE_MAINTENANCE', enabled }));
   }
 
   function setSpeed(next: SimSpeed): void {
@@ -167,6 +172,7 @@ export const useGameStore = defineStore('game', () => {
     sellConcentrate,
     setCutoff,
     setSafetyBudget,
+    setPreventiveMaintenance,
     saveLocal,
     loadLocal,
     exportJson,
