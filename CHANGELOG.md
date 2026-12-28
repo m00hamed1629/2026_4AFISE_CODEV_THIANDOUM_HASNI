@@ -34,6 +34,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et
     et touche Entrée pour extraire ou vendre près de l'usine ;
   - panneau d'aide repliable « Aide et règles du jeu » (but, contrôles, cut-off, prévention,
     maintenance, redevance, score) ;
+  - tutoriel de démarrage en 4 étapes (se déplacer, extraire, avancer le temps, vendre) avec
+    boutons « Suivant » et « Passer » ;
   - 104 tests pour la tranche et la maintenance préventive (16 fichiers), dont scénarios
     prudent/naïf/idle et tests de séparation (seed 42 : écart 176 ≥ 150 ; seed 7 : écart 100 après
     redevance, garde-fou de test `minGap` conservé à 90, paramètres de score non ajustés),

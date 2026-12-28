@@ -1,5 +1,5 @@
 ﻿<script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 import { GAME_CONFIG, type SimSpeed } from '@/engine/config/constants';
 import { GAMEPLAY_CONFIG } from '@/engine/config/gameplay';
@@ -31,6 +31,40 @@ const MOVE_KEYS: Readonly<Record<string, { dx: number; dy: number }>> = {
   ArrowLeft: { dx: -1, dy: 0 },
   ArrowRight: { dx: 1, dy: 0 },
 };
+const TUTORIAL_STEPS = [
+  {
+    title: 'Se déplacer',
+    text: 'Utilisez les flèches du clavier pour déplacer le mineur sur la carte (fosse, usine, bureau, verse).',
+  },
+  {
+    title: 'Extraire',
+    text: 'Cliquez sur un bloc de la fosse ou placez le mineur dessus puis appuyez sur Entrée, dans la limite de 3 blocs par jour.',
+  },
+  {
+    title: 'Avancer le temps',
+    text: 'Utilisez Pause / Reprendre, les vitesses x1, x4, x16 ou le bouton « +7 jours » pour laisser l’usine traiter le minerai.',
+  },
+  {
+    title: 'Vendre',
+    text: 'Quand du concentré est disponible, cliquez sur « Vendre concentré » ou approchez le mineur de l’usine puis appuyez sur Entrée (redevance de 3 %).',
+  },
+] as const;
+const tutorialStep = ref(0);
+const tutorialVisible = ref(true);
+const currentTutorialStep = computed(() => TUTORIAL_STEPS[tutorialStep.value] ?? TUTORIAL_STEPS[0]);
+
+function nextTutorialStep(): void {
+  if (tutorialStep.value >= TUTORIAL_STEPS.length - 1) {
+    tutorialVisible.value = false;
+    return;
+  }
+  tutorialStep.value += 1;
+}
+
+function skipTutorial(): void {
+  tutorialVisible.value = false;
+}
+
 let geometry: MineMapGeometry = { originX: 0, originY: 0, cellSize: 0, boardSize: 0 };
 
 function draw(): void {
@@ -214,6 +248,23 @@ function onReset(): void {
         <span class="version">moteur v{{ ENGINE_VERSION }} · schéma v{{ SCHEMA_VERSION }}</span>
       </div>
     </header>
+
+    <section
+      v-if="tutorialVisible"
+      class="card tutorial-card"
+      role="dialog"
+      aria-label="Tutoriel de démarrage"
+    >
+      <div class="card-header">
+        <h2>Tutoriel de démarrage ({{ tutorialStep + 1 }}/{{ TUTORIAL_STEPS.length }})</h2>
+        <span class="muted">{{ currentTutorialStep.title }}</span>
+      </div>
+      <p class="tutorial-text">{{ currentTutorialStep.text }}</p>
+      <div class="tutorial-actions">
+        <button class="btn primary" type="button" @click="nextTutorialStep">Suivant</button>
+        <button class="btn" type="button" @click="skipTutorial">Passer</button>
+      </div>
+    </section>
 
     <section class="hud" aria-label="Indicateurs de simulation">
       <div class="hud-item">
@@ -728,6 +779,19 @@ h1 {
 }
 .btn.danger {
   color: #e7b0a8;
+}
+.tutorial-card {
+  border-color: rgb(201 139 74 / 55%);
+}
+.tutorial-text {
+  margin: 0 0 0.75rem;
+  color: var(--color-text-soft);
+  line-height: 1.45;
+}
+.tutorial-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
 }
 .help-panel {
   background: var(--color-panel);
