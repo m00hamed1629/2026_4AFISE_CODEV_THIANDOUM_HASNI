@@ -216,28 +216,15 @@ function onReset(): void {
             @click="onCanvasClick"
           />
         </div>
-        <div class="legend" aria-label="Légende des teneurs en cuivre">
-          <span
-            ><i class="swatch waste" /> Stérile &lt;
-            {{ GAMEPLAY_CONFIG.oreCutoffGradePct.toFixed(2) }} %</span
-          >
-          <span
-            ><i class="swatch low" /> {{ GAMEPLAY_CONFIG.oreCutoffGradePct.toFixed(2) }}–{{
-              GAMEPLAY_CONFIG.gradeLowUpperPct.toFixed(2)
-            }}
-            %</span
-          >
-          <span
-            ><i class="swatch medium" /> {{ GAMEPLAY_CONFIG.gradeLowUpperPct.toFixed(2) }}–{{
-              GAMEPLAY_CONFIG.gradeMediumUpperPct.toFixed(2)
-            }}
-            %</span
-          >
-          <span
-            ><i class="swatch high" /> ≥
-            {{ GAMEPLAY_CONFIG.gradeMediumUpperPct.toFixed(2) }} %</span
-          >
+                <div class="legend" aria-label="Légende des teneurs en cuivre">
+          <span><i class="swatch waste" /> Stérile &lt; {{ GAMEPLAY_CONFIG.oreCutoffGradePct.toFixed(2) }} %</span>
+          <span><i class="swatch low" /> {{ GAMEPLAY_CONFIG.oreCutoffGradePct.toFixed(2) }}–{{ GAMEPLAY_CONFIG.gradeLowUpperPct.toFixed(2) }} %</span>
+          <span><i class="swatch medium" /> {{ GAMEPLAY_CONFIG.gradeLowUpperPct.toFixed(2) }}–{{ GAMEPLAY_CONFIG.gradeMediumUpperPct.toFixed(2) }} %</span>
+          <span><i class="swatch high" /> ≥ {{ GAMEPLAY_CONFIG.gradeMediumUpperPct.toFixed(2) }} %</span>
         </div>
+        <p class="muted legend-note">
+          Couleurs = classes géologiques fixes. Texte pâle = envoyé à l'usine (teneur ≥ seuil {{ store.hud.cutoffGradePct.toFixed(2) }} %) ; texte foncé = stérile.
+        </p>
       </section>
 
       <section class="card">
@@ -601,3 +588,4 @@ h1 {
   }
 }
 </style>
+

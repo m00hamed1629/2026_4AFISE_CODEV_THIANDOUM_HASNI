@@ -8,7 +8,8 @@ import { endIfBankrupt, type GameState } from './game-state';
 export type Command =
   | { readonly type: 'ADVANCE_DAYS'; readonly days: number }
   | { readonly type: 'EXTRACT_BLOCK'; readonly x: number; readonly y: number }
-  | { readonly type: 'SELL_CONCENTRATE' };
+  | { readonly type: 'SELL_CONCENTRATE' }
+  | { readonly type: 'SET_CUTOFF'; readonly cutoffGradePct: number };
 
 export type CommandErrorCode =
   | 'INVALID_COMMAND'
@@ -18,7 +19,8 @@ export type CommandErrorCode =
   | 'INVALID_COORDINATES'
   | 'COLUMN_EXHAUSTED'
   | 'EXTRACTION_LIMIT_REACHED'
-  | 'NO_CONCENTRATE';
+  | 'NO_CONCENTRATE'
+  | 'INVALID_CUTOFF';
 
 export interface CommandSuccess {
   readonly ok: true;
@@ -66,7 +68,7 @@ function applyExtractBlock(state: GameState, x: number, y: number): CommandResul
   }
 
   const c = GAMEPLAY_CONFIG;
-  const surface = getSurfaceBlock(state.seed, state.extractedByColumn, x, y);
+  const surface = getSurfaceBlock(state.seed, state.extractedByColumn, x, y, state.cutoffGradePct);
   if (surface === null) {
     return fail(state, 'COLUMN_EXHAUSTED', 'All benches in this column have been extracted');
   }
@@ -83,7 +85,9 @@ function applyExtractBlock(state: GameState, x: number, y: number): CommandResul
   const extractedByColumn = [...state.extractedByColumn];
   extractedByColumn[index] = surface.extractedCount + 1;
 
-  const copperTonnes = isOreGrade(gradePct) ? (c.blockTonnes * gradePct) / 100 : 0;
+  const copperTonnes = isOreGrade(gradePct, state.cutoffGradePct)
+    ? (c.blockTonnes * gradePct) / 100
+    : 0;
   const next: GameState = {
     ...state,
     cashUsd: state.cashUsd - cost,
@@ -112,6 +116,24 @@ function applySellConcentrate(state: GameState): CommandResult {
   return { ok: true, state: endIfBankrupt(next) };
 }
 
+function isOnCutoffStep(value: number): boolean {
+  const c = GAMEPLAY_CONFIG;
+  const ratio = (value - c.cutoffMinPct) / c.cutoffStepPct;
+  return Math.abs(ratio - Math.round(ratio)) < 1e-9;
+}
+
+function applySetCutoff(state: GameState, cutoffGradePct: number): CommandResult {
+  const c = GAMEPLAY_CONFIG;
+  if (!Number.isFinite(cutoffGradePct) || cutoffGradePct < c.cutoffMinPct || cutoffGradePct > c.cutoffMaxPct || !isOnCutoffStep(cutoffGradePct)) {
+    return fail(
+      state,
+      'INVALID_CUTOFF',
+      `Cutoff must be between ${c.cutoffMinPct}% and ${c.cutoffMaxPct}% in ${c.cutoffStepPct}% steps`,
+    );
+  }
+  return { ok: true, state: { ...state, cutoffGradePct } };
+}
+
 export function applyCommand(state: GameState, command: Command): CommandResult {
   if (state.endReason !== null) {
     return fail(state, 'GAME_OVER', 'The game has ended');
@@ -124,6 +146,8 @@ export function applyCommand(state: GameState, command: Command): CommandResult 
       return applyExtractBlock(state, command.x, command.y);
     case 'SELL_CONCENTRATE':
       return applySellConcentrate(state);
+    case 'SET_CUTOFF':
+      return applySetCutoff(state, command.cutoffGradePct);
     default:
       return fail(
         state,

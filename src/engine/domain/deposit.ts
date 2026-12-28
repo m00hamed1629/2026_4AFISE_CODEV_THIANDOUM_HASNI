@@ -61,8 +61,9 @@ export function classifyGradePct(gradePct: number): BlockClass {
   return 'high';
 }
 
-export function isOreGrade(gradePct: number): boolean {
-  return gradePct >= GAMEPLAY_CONFIG.oreCutoffGradePct;
+/** True when the economic cutoff routes the block to the plant (>= cutoff). */
+export function isOreGrade(gradePct: number, cutoffGradePct: number): boolean {
+  return gradePct >= cutoffGradePct;
 }
 
 /** Returns the topmost remaining block in a column, or null if exhausted. */
@@ -71,6 +72,7 @@ export function getSurfaceBlock(
   extractedByColumn: readonly number[],
   x: number,
   y: number,
+  cutoffGradePct: number = GAMEPLAY_CONFIG.defaultCutoffGradePct,
 ): SurfaceBlock | null {
   const index = columnIndex(x, y);
   if (extractedByColumn.length !== columnCount()) {
@@ -86,7 +88,7 @@ export function getSurfaceBlock(
     bench: extractedCount,
     gradePct,
     blockClass: classifyGradePct(gradePct),
-    isOre: isOreGrade(gradePct),
+    isOre: isOreGrade(gradePct, cutoffGradePct),
     extractedCount,
   };
 }

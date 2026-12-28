@@ -14,6 +14,7 @@ export interface HudViewModel {
   readonly progress: number;
   readonly extractionUsedToday: number;
   readonly extractionLimitPerDay: number;
+  readonly cutoffGradePct: number;
   readonly isEnded: boolean;
 }
 
@@ -80,6 +81,7 @@ export function selectHud(state: GameState): HudViewModel {
     progress: selectProgress(state),
     extractionUsedToday: state.blocksExtractedToday,
     extractionLimitPerDay: GAMEPLAY_CONFIG.maxBlocksExtractedPerDay,
+    cutoffGradePct: state.cutoffGradePct,
     isEnded: state.endReason !== null,
   };
   hudCache.set(state, hud);
@@ -95,7 +97,7 @@ export function selectMineGrid(state: GameState): MineGridViewModel {
   let extractedBlocks = 0;
   for (let y = 0; y < size; y += 1) {
     for (let x = 0; x < size; x += 1) {
-      const surface = getSurfaceBlock(state.seed, state.extractedByColumn, x, y);
+      const surface = getSurfaceBlock(state.seed, state.extractedByColumn, x, y, state.cutoffGradePct);
       if (surface === null) {
         cells.push({
           x,

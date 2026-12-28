@@ -34,6 +34,12 @@ function isEndReason(value: unknown): value is EndReason | null {
   return value === null || value === 'campaign_complete' || value === 'bankrupt';
 }
 
+function isOnCutoffStep(value: number): boolean {
+  const c = GAMEPLAY_CONFIG;
+  const ratio = (value - c.cutoffMinPct) / c.cutoffStepPct;
+  return Math.abs(ratio - Math.round(ratio)) < 1e-9;
+}
+
 interface LegacyV1State {
   readonly schemaVersion: number;
   readonly seed: number;
@@ -91,6 +97,15 @@ function validateStateFields(value: unknown): Record<string, unknown> {
   ) {
     throw new Error('Invalid save: malformed blocksExtractedToday');
   }
+  const c = GAMEPLAY_CONFIG;
+  if (
+    !isFiniteNumber(s.cutoffGradePct) ||
+    (s.cutoffGradePct as number) < c.cutoffMinPct ||
+    (s.cutoffGradePct as number) > c.cutoffMaxPct ||
+    !isOnCutoffStep(s.cutoffGradePct as number)
+  ) {
+    throw new Error('Invalid save: malformed cutoffGradePct');
+  }
   const numericFields = [
     s.oreStockTonnes,
     s.oreStockCuTonnes,
@@ -126,6 +141,7 @@ function rebuildState(s: Record<string, unknown>): GameState {
     endReason: s.endReason as EndReason | null,
     extractedByColumn: [...(s.extractedByColumn as number[])],
     blocksExtractedToday: s.blocksExtractedToday as number,
+    cutoffGradePct: s.cutoffGradePct as number,
     oreStockTonnes: s.oreStockTonnes as number,
     oreStockCuTonnes: s.oreStockCuTonnes as number,
     concentrateTonnes: s.concentrateTonnes as number,
@@ -155,6 +171,23 @@ function migrateV1ToV2(value: Record<string, unknown>): SaveEnvelope {
     cashUsd: state.cashUsd,
     companyName: state.companyName,
   });
+  return createSave(migrated);
+}
+
+function migrateV2ToV3(value: Record<string, unknown>): SaveEnvelope {
+  const { seed, tick, state } = value;
+  if (!isRecord(state)) throw new Error('Invalid save: malformed game state');
+  if (!isFiniteInteger(seed) || seed < 0 || !isFiniteInteger(tick) || tick < 0) {
+    throw new Error('Invalid save: malformed envelope metadata');
+  }
+  // v2 states have no cutoff; default preserves previous fixed routing behavior.
+  const migrated = rebuildState({
+    ...state,
+    schemaVersion: GAME_CONFIG.schemaVersion,
+    cutoffGradePct: GAMEPLAY_CONFIG.defaultCutoffGradePct,
+  });
+  if (seed !== migrated.seed) throw new Error('Invalid save: seed does not match state.seed');
+  if (tick !== migrated.tick) throw new Error('Invalid save: tick does not match state.tick');
   return createSave(migrated);
 }
 
@@ -191,6 +224,9 @@ export function parseSave(value: unknown): SaveEnvelope {
   }
   if (schemaVersion === 1) {
     return migrateV1ToV2(value);
+  }
+  if (schemaVersion === 2) {
+    return migrateV2ToV3(value);
   }
   if (schemaVersion !== GAME_CONFIG.schemaVersion) {
     throw new Error(

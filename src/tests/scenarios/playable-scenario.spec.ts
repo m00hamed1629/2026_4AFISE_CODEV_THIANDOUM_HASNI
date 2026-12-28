@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { GAME_CONFIG } from '../../engine/config/constants';
 import { GAMEPLAY_CONFIG } from '../../engine/config/gameplay';
-import { getSurfaceBlock, isOreGrade } from '../../engine/domain/deposit';
+import { getSurfaceBlock } from '../../engine/domain/deposit';
 import { computeScore } from '../../engine/domain/scoring';
 import { applyCommand } from '../../engine/state/commands';
 import { createInitialState, type GameState } from '../../engine/state/game-state';
@@ -16,9 +16,9 @@ function pickColumns(state: GameState, policy: Policy): Array<{ x: number; y: nu
 
   for (let y = 0; y < size; y += 1) {
     for (let x = 0; x < size; x += 1) {
-      const surface = getSurfaceBlock(state.seed, state.extractedByColumn, x, y);
+      const surface = getSurfaceBlock(state.seed, state.extractedByColumn, x, y, state.cutoffGradePct);
       if (!surface) continue;
-      if (policy === 'golden' && !isOreGrade(surface.gradePct)) continue;
+      if (policy === 'golden' && !surface.isOre) continue;
       candidates.push({ x, y, grade: surface.gradePct });
     }
   }
@@ -82,3 +82,33 @@ describe('playable 3h scenario', () => {
     expect(computeScore(state).score).toBe(0);
   });
 });
+
+  it('produces different outcomes when only the cutoff changes on the same seed and clicks', () => {
+    const seed = 42;
+    const runWithCutoff = (cutoffGradePct: number): GameState => {
+      let state = createInitialState({ seed });
+      const set = applyCommand(state, { type: 'SET_CUTOFF', cutoffGradePct });
+      if (!set.ok) return state;
+      state = set.state;
+      for (let day = 0; day < 40 && state.endReason === null; day += 1) {
+        for (let i = 0; i < GAMEPLAY_CONFIG.maxBlocksExtractedPerDay; i += 1) {
+          const x = (day * 3 + i) % GAMEPLAY_CONFIG.gridSize;
+          const y = Math.floor((day * 3 + i) / GAMEPLAY_CONFIG.gridSize) % GAMEPLAY_CONFIG.gridSize;
+          const r = applyCommand(state, { type: 'EXTRACT_BLOCK', x, y });
+          if (r.ok) state = r.state;
+        }
+        const adv = applyCommand(state, { type: 'ADVANCE_DAYS', days: 1 });
+        if (adv.ok) state = adv.state;
+        const sell = applyCommand(state, { type: 'SELL_CONCENTRATE' });
+        if (sell.ok) state = sell.state;
+      }
+      return state;
+    };
+
+    const low = runWithCutoff(0.1);
+    const high = runWithCutoff(0.6);
+    expect(low.oreStockTonnes).not.toBe(high.oreStockTonnes);
+    expect(low.copperMinedTonnes).not.toBe(high.copperMinedTonnes);
+    expect(low.cashUsd).not.toBe(high.cashUsd);
+    expect(computeScore(low).score).not.toBe(computeScore(high).score);
+  });

@@ -75,7 +75,7 @@ describe('EXTRACT_BLOCK', () => {
     expect(result.state.blocksExtractedToday).toBe(1);
     expect(result.state.extractedByColumn[1 * c.gridSize + 1]).toBe(1);
 
-    if (isOreGrade(grade)) {
+    if (isOreGrade(grade, state.cutoffGradePct)) {
       expect(result.state.oreStockTonnes).toBe(c.blockTonnes);
       expect(result.state.oreStockCuTonnes).toBeCloseTo((c.blockTonnes * grade) / 100, 8);
       expect(result.state.copperMinedTonnes).toBeCloseTo((c.blockTonnes * grade) / 100, 8);
@@ -143,5 +143,66 @@ describe('EXTRACT_BLOCK', () => {
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.code).toBe('GAME_OVER');
     }
+  });
+});
+
+describe('SET_CUTOFF', () => {
+  it('updates the cutoff without mutating the input state', () => {
+    const state = createInitialState({ seed: 42 });
+    const result = applyCommand(state, { type: 'SET_CUTOFF', cutoffGradePct: 0.45 });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.state.cutoffGradePct).toBe(0.45);
+    expect(state.cutoffGradePct).toBe(GAMEPLAY_CONFIG.defaultCutoffGradePct);
+  });
+
+  it('rejects out-of-range, off-step and invalid cutoffs', () => {
+    const state = createInitialState({ seed: 42 });
+    for (const value of [0.09, 0.61, 0.33, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const result = applyCommand(state, { type: 'SET_CUTOFF', cutoffGradePct: value });
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.code).toBe('INVALID_CUTOFF');
+        expect(result.state).toBe(state);
+      }
+    }
+  });
+
+  it('routes the same block differently when cutoff changes', () => {
+    const seed = 42;
+    // find a block whose grade is between 0.20 and 0.40 for a clear comparison
+    let x = 0;
+    let y = 0;
+    let grade = 0;
+    outer: for (y = 0; y < GAMEPLAY_CONFIG.gridSize; y += 1) {
+      for (x = 0; x < GAMEPLAY_CONFIG.gridSize; x += 1) {
+        grade = getBlockGradePct(seed, x, y, 0);
+        if (grade >= 0.2 && grade < 0.4) break outer;
+      }
+    }
+    expect(grade).toBeGreaterThanOrEqual(0.2);
+    expect(grade).toBeLessThan(0.4);
+
+    const low = applyCommand({ ...createInitialState({ seed }), cutoffGradePct: 0.2 }, { type: 'EXTRACT_BLOCK', x, y });
+    const high = applyCommand({ ...createInitialState({ seed }), cutoffGradePct: 0.4 }, { type: 'EXTRACT_BLOCK', x, y });
+    expect(low.ok && high.ok).toBe(true);
+    if (!low.ok || !high.ok) return;
+    expect(low.state.oreStockTonnes).toBe(GAMEPLAY_CONFIG.blockTonnes);
+    expect(high.state.oreStockTonnes).toBe(0);
+    expect(low.state.cashUsd).toBe(high.state.cashUsd);
+  });
+
+  it('does not change already extracted stock when cutoff changes later', () => {
+    const seed = 42;
+    let state = createInitialState({ seed });
+    const first = applyCommand(state, { type: 'EXTRACT_BLOCK', x: 0, y: 0 });
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    state = first.state;
+    const after = applyCommand(state, { type: 'SET_CUTOFF', cutoffGradePct: 0.6 });
+    expect(after.ok).toBe(true);
+    if (!after.ok) return;
+    expect(after.state.oreStockTonnes).toBe(state.oreStockTonnes);
+    expect(after.state.oreStockCuTonnes).toBe(state.oreStockCuTonnes);
   });
 });

@@ -13,6 +13,8 @@ export interface GameState {
   /** Number of extracted benches per column (0..benchCount), row-major. */
   readonly extractedByColumn: readonly number[];
   readonly blocksExtractedToday: number;
+  /** Player-selected economic cutoff, % Cu. */
+  readonly cutoffGradePct: number;
   readonly oreStockTonnes: number;
   readonly oreStockCuTonnes: number;
   readonly concentrateTonnes: number;
@@ -40,6 +42,7 @@ export function createInitialState(options: CreateInitialStateOptions = {}): Gam
     endReason: null,
     extractedByColumn: Array<number>(GAMEPLAY_CONFIG.gridSize ** 2).fill(0),
     blocksExtractedToday: 0,
+    cutoffGradePct: GAMEPLAY_CONFIG.defaultCutoffGradePct,
     oreStockTonnes: 0,
     oreStockCuTonnes: 0,
     concentrateTonnes: 0,

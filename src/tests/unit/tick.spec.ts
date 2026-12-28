@@ -17,6 +17,7 @@ describe('createInitialState', () => {
       endReason: null,
       extractedByColumn: Array(GAMEPLAY_CONFIG.gridSize ** 2).fill(0),
       blocksExtractedToday: 0,
+      cutoffGradePct: GAMEPLAY_CONFIG.defaultCutoffGradePct,
       oreStockTonnes: 0,
       oreStockCuTonnes: 0,
       concentrateTonnes: 0,

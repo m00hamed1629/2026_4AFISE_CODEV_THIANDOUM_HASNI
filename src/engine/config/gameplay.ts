@@ -24,10 +24,16 @@ export const GAMEPLAY_CONFIG = {
   macroWeight: 0.65,
   detailWeight: 0.35,
 
-  /** Classification thresholds, % Cu (game calibration). */
+  /** Geological classification thresholds, % Cu (game calibration, fixed). */
   oreCutoffGradePct: 0.3,
   gradeLowUpperPct: 0.45,
   gradeMediumUpperPct: 0.6,
+
+  /** Player-selectable economic cutoff, % Cu (provisional game calibration). */
+  cutoffMinPct: 0.1,
+  cutoffMaxPct: 0.6,
+  cutoffStepPct: 0.05,
+  defaultCutoffGradePct: 0.3,
 
   /** Daily extraction cap, blocks (3 x 10 000 t = 30 000 t/day). */
   maxBlocksExtractedPerDay: 3,

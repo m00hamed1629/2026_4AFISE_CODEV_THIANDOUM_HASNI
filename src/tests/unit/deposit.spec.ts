@@ -35,11 +35,17 @@ describe('deposit', () => {
   it('classifies grades at the calibration thresholds', () => {
     const c = GAMEPLAY_CONFIG;
     expect(classifyGradePct(c.gradeMinPct)).toBe('waste');
-    expect(isOreGrade(c.oreCutoffGradePct - 0.01)).toBe(false);
+    expect(isOreGrade(c.oreCutoffGradePct - 0.01, c.oreCutoffGradePct)).toBe(false);
     expect(classifyGradePct(c.oreCutoffGradePct)).toBe('low');
-    expect(isOreGrade(c.oreCutoffGradePct)).toBe(true);
+    expect(isOreGrade(c.oreCutoffGradePct, c.oreCutoffGradePct)).toBe(true);
     expect(classifyGradePct(c.gradeLowUpperPct)).toBe('medium');
     expect(classifyGradePct(c.gradeMediumUpperPct)).toBe('high');
+  });
+
+  it('routes the same grade differently depending on the economic cutoff', () => {
+    const gradePct = 0.25;
+    expect(isOreGrade(gradePct, 0.2)).toBe(true);
+    expect(isOreGrade(gradePct, 0.3)).toBe(false);
   });
 
   it('rejects out-of-bounds coordinates and benches', () => {

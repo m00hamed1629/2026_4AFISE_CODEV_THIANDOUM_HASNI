@@ -54,6 +54,7 @@ describe('selectors', () => {
       seed: 7,
       extractionUsedToday: 0,
       extractionLimitPerDay: GAMEPLAY_CONFIG.maxBlocksExtractedPerDay,
+      cutoffGradePct: GAMEPLAY_CONFIG.defaultCutoffGradePct,
       isEnded: false,
     });
     expect(state).toEqual(frozen);

@@ -22,6 +22,7 @@ const ERROR_MESSAGES: Record<CommandErrorCode, string> = {
   COLUMN_EXHAUSTED: 'Tous les gradins de cette colonne ont été extraits.',
   EXTRACTION_LIMIT_REACHED: `Limite d’extraction atteinte (${GAMEPLAY_CONFIG.maxBlocksExtractedPerDay} blocs/jour).`,
   NO_CONCENTRATE: 'Aucun concentré disponible à la vente.',
+  INVALID_CUTOFF: 'Seuil de coupure invalide (0,10 a 0,60 %, pas de 0,05 %).',
 };
 
 export const useGameStore = defineStore('game', () => {
@@ -70,6 +71,10 @@ export const useGameStore = defineStore('game', () => {
 
   function sellConcentrate(): CommandResult {
     return commitResult(applyCommand(state.value, { type: 'SELL_CONCENTRATE' }));
+  }
+
+  function setCutoff(cutoffGradePct: number): CommandResult {
+    return commitResult(applyCommand(state.value, { type: 'SET_CUTOFF', cutoffGradePct }));
   }
 
   function setSpeed(next: SimSpeed): void {
@@ -155,6 +160,7 @@ export const useGameStore = defineStore('game', () => {
     advanceDays,
     extractBlock,
     sellConcentrate,
+    setCutoff,
     saveLocal,
     loadLocal,
     exportJson,
