@@ -3,10 +3,12 @@
 > Serious game de simulation et de gestion d'une exploitation minière à ciel ouvert.
 > Projet universitaire ENSIM 4A FISE - binôme.
 
-**Statut : M1 (boucle de temps, état, déterminisme) terminé et validé. M2-0 (cadrage documentaire)
-rédigé, en attente de validation humaine.** Le cœur technique du jeu (état sérialisable, tick à pas
-fixe, RNG seedé, sauvegarde rechargeable) est en place ; le gisement et l'extraction arrivent au
-milestone M2.
+**Statut : M1 terminé et validé (`v0.2`), M2-0 en attente de validation humaine, et tranche verticale
+jouable 3 h livrée le 2026-12-28 (en attente de validation, sans tag).** On peut jouer une partie
+complète de 120 jours : carte 12 × 12 colorée par teneur Cu, extraction au clic limitée à
+3 blocs/jour, traitement, vente, pannes, fin de partie et score de démonstration. Les écarts
+assumés par rapport à la cible M2+ sont documentés dans
+[`docs/adr/0010-tranche-jouable-3h.md`](docs/adr/0010-tranche-jouable-3h.md).
 
 ## Le jeu
 
@@ -92,7 +94,9 @@ docs/           documentation de conception et de collaboration
 
 Les pages M0 et M1 ont été vérifiées dans un navigateur via le conteneur
 (`docker compose up --build`, <http://localhost:8080>) : HTTP 200, application montée, aucune erreur
-console. Les captures d'écran seront ajoutées avec celles du gameplay à partir de M5.
+console. La tranche jouable 3 h a été vérifiée sur le build de production (`npm run preview`) :
+clics d'extraction, limite 3 blocs/jour, avance de 7 jours, panne, traitement, vente et score, sans
+erreur console. Les captures d'écran seront ajoutées avec celles du gameplay à partir de M5.
 
 ## Équipe
 

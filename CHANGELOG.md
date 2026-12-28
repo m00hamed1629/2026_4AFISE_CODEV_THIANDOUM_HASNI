@@ -6,6 +6,29 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et
 
 ## [Unreleased]
 
+### Added
+
+- Tranche jouable 3 h (ADR-0010, `docs/milestones/M2-tranche-jouable.md`) :
+  - gisement déterministe 12 × 12 × 3 coloré par teneur Cu et gradin supérieur visible ;
+  - commandes `EXTRACT_BLOCK` (limite 3 blocs/jour, code `EXTRACTION_LIMIT_REACHED`),
+    `SELL_CONCENTRATE` et `ADVANCE_DAYS` ;
+  - transport/extraction forfaitaires, stock unique, usine 20 000 t/j, prix Cu périodique,
+    pannes seedées, frais fixes, fin à 120 jours ou faillite immédiate ;
+  - score de démonstration non officiel (Econ 70 % sur objectif 40 M USD, Op 30 %) ;
+  - sélecteurs HUD/carte/opérations, carte Canvas cliquable, légende, écran de fin ;
+  - 29 tests nouveaux/adaptés (74 au total), dont scénarios `golden`/`naive`/`idle`.
+
+### Changed
+
+- Schéma de sauvegarde 2 (`STORAGE_KEY = 'filon.save.v2'`) : migration non destructive v1 → v2
+  conservée (ADR-0008), `engineVersion = 0.3.0`, `geologyVersion = 1`, campagne 120 jours,
+  trésorerie initiale 8 M USD.
+- Remplacement du rendu Canvas de debug 48 × 48 (`debug-grid.ts`, supprimé) par `mine-map.ts`.
+
+### Fixed
+
+- Messages d'erreur de commande traduits en français dans l'interface et accord « panne / pannes ».
+
 ## [0.2.0] - 2026-12-08
 
 ### Added

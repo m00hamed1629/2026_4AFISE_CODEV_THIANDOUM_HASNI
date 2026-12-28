@@ -415,3 +415,27 @@ Tous ces paramètres sont **des ordres de grandeur à vérifier et à sourcer en
 | DAC               | acid rock drainage (ARD)        | drainage acide des stériles sulfureux |
 | Réhabilitation    | reclamation / closure           | remise en état du site                |
 | Caution           | closure bond                    | garantie financière de fermeture      |
+
+## 14. Tranche jouable 3 h (décembre 2026) - hypothèses et simplifications
+
+La tranche livrée est **autonome** et diverge volontairement de la cible M2+ (ADR-0010,
+`docs/milestones/M2-tranche-jouable.md`). Toutes les valeurs ci-dessous sont des **calibrations
+de jeu provisoires**, non sourcées (ordre de grandeur, à sourcer).
+
+| Élément                | Valeur / règle                                                                                  | Hypothèse ou simplification                                                |
+| ---------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Gisement               | 12 × 12 colonnes × 3 gradins, blocs de 10 000 t                                                 | vue 2D du gradin supérieur ; pas de pente ni de rampe                      |
+| Teneur Cu              | 0,08–0,85 % ; macro 2 × 2 (65 %) + détail (35 %)                                                | RNG seedé, **pas de géostatistique** (ni SGS, ni krigeage, ni incertitude) |
+| Cut-off                | 0,30 % Cu ; classes `<0,30`, `[0,30;0,45[`, `[0,45;0,60[`, `≥0,60`                              | visible directement par le joueur, aucune exploration                      |
+| Extraction             | au clic, gradin supérieur d'abord, **3 blocs/jour max** (30 000 t/j)                            | compteur remis à zéro à chaque tick, 4ᵉ clic refusé par le moteur          |
+| Extraction + transport | 4 USD/t forfaitaires (2,50 + 1,50)                                                              | pas de flotte, de cycles ni de distance                                    |
+| Stock et usine         | stock unique ; traitement automatique 20 000 t/j, 9 USD/t, récupération 88 %, concentré 25 % Cu | pas de classes de stock, ni de blending, ni de rendement variable          |
+| Frais fixes            | 50 000 USD/j                                                                                    | agrégés, sans CAPEX, royalties, impôts ni NPV                              |
+| Marché                 | 9 000 USD/t ± 20 % par période de 30 jours                                                      | prix deterministe par flux `market`, pas de contrat ni d'actualisation     |
+| Vente                  | commande manuelle de tout le concentré ; payabilité 96,5 %, TC 100 USD/t                        | revenu = `Cu_concentré × 0,965 × prix − tonnes_concentré × 100`            |
+| Panne usine            | 3 %/jour opérationnel, 2 jours d'arrêt, 300 000 USD de réparation                               | Bernoulli seedé ; pas de maintenance préventive                            |
+| Campagne et fins       | 120 jours, trésorerie initiale 8 000 000 USD ; fin à 120 jours ou faillite immédiate            | pas de ligne de crédit ni de délai de grâce                                |
+| Pipeline               | `incidents → operations → clock`                                                                | ordre fixe et testé, sans météo ni personnel                               |
+
+Le sous-produit Au, la sécurité, l'environnement, la fermeture et le score officiel à 5 piliers
+restent hors de cette tranche (voir `docs/scoring.md` section 11).

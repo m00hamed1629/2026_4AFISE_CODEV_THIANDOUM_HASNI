@@ -173,3 +173,25 @@ scénarios.
 - Le LTIFR est bruité sur de petits effectifs ; une correction de confiance pourra être ajoutée si
   nécessaire.
 - Le score ne mesure pas la qualité de la démarche de planification, seulement ses conséquences.
+
+## 11. Score de démonstration - tranche 3 h (non officiel)
+
+La tranche jouable de décembre 2026 (ADR-0010) n'implémente **pas** le score à 5 piliers ci-dessus :
+aucun KPI Safety, Env, Prod détaillé ou Legacy n'est simulé. Elle utilise un **score de
+démonstration distinct**, affiché comme tel dans l'interface, et calculé par
+`src/engine/domain/scoring.ts` :
+
+```text
+profit      = trésorerie_finale − 8 000 000 USD
+Econ        = 0 si faillite, sinon clamp01(profit / 40 000 000 USD)
+Op          = 0 si Cu_extrait = 0, sinon clamp01(Cu_vendu / Cu_extrait)
+Score_démo  = arrondi(1000 × (0,70 × Econ + 0,30 × Op))
+```
+
+- Objectif de calibration `40 000 000 USD` de profit (non sourcé, fixé avant les scénarios et
+  **non ajusté** pour les faire passer).
+- Le score dépend uniquement de KPI mesurés : aucune commande n'achète de points.
+- `Econ` est mis à zéro en cas de faillite ; `Op` récompense la vente effective du cuivre extrait
+  (pénalise la surproduction qui reste en stock).
+- Tests associés : `src/tests/unit/scoring.spec.ts` et `src/tests/scenarios/playable-scenario.spec.ts`.
+- **Le score officiel du projet reste la formule à 5 piliers des sections 1 à 10.**

@@ -360,3 +360,111 @@ jusqu'à une validation humaine explicite.
   après benchmark.
 - Le périmètre précis de l'UI minimale M2 et le nommage des deux classes de stock restent ouverts.
 - M2-0 attend la validation humaine avant M2-1 ; aucun engagement de date n'est pris.
+
+## Session 07 - 2026-12-28 - Tranche verticale jouable 3 h
+
+### Objectif
+
+Livrer avant minuit une tranche verticale complète et jouable en ~3 h de travail solitaire, en
+réutilisant le moteur déterministe M1 : carte colorée par teneur, extraction au clic limitée à
+3 blocs/jour, transport simplifié, traitement, vente, panne aléatoire, fin de partie et score.
+
+### Prompts clés
+
+1. **Demande initiale** : tranche jouable en 3 h, avec les règles de jeu proposées et l'obligation
+   de rendre compte des résultats réels.
+2. **Plan** : périmètre réduit 12 × 12 × 3, calibration provisoire, incréments et tests ; **aucun
+   code écrit avant le GO**.
+3. **GO humain avec 4 amendements** :
+   - limite d'extraction **3 blocs/jour** (`30 000 t`), remise à zéro par tick, affichée à l'écran,
+     avec test ;
+   - objectif de profit Econ **40 000 000 USD**, test de scénario prouvant que le score est
+     atteignable sans être trivial, résultats réels signalés ;
+   - **ne pas modifier les paramètres pour faire passer le scénario** ;
+   - un commit par étape seulement quand `npm test` et `npm run build` passent ; pas de tag, pas de
+     push ; simplifier l'UI et prévenir en cas de dépassement de budget.
+
+### Production de l'IA
+
+Incréments commités dans l'ordre, chacun vérifié par `npm test` et `npm run build` :
+
+1. `docs: specify playable 3h vertical slice` : `docs/milestones/M2-tranche-jouable.md` et
+   `docs/adr/0010-tranche-jouable-3h.md` (écarts assumés par rapport à la cible M2+).
+2. `feat: add playable mine loop with extraction cap and demo score` : `config/gameplay.ts`,
+   `domain/deposit.ts`, `domain/market.ts`, `domain/scoring.ts`, extension de `state/game-state.ts`,
+   `state/commands.ts`, `state/save.ts` (schéma 2, migration v1 conservée), `state/selectors.ts`,
+   `systems/incidents.ts`, `systems/operations.ts`, `systems/pipeline.ts`, `sim/tick.ts`,
+   `core/version.ts` (`0.3.0`) et 29 tests nouveaux/adaptés (71 au total).
+3. `feat: render grade-colored mine map and playable HUD` : `ui/render/mine-map.ts` remplace
+   `debug-grid.ts` (supprimé), `ui/stores/game.ts` (`filon.save.v2`, fallback `v1`), `ui/App.vue`
+   (HUD `Extraction aujourd'hui : n/3 blocs`, carte cliquable, légende, vente, écran de fin) ;
+   74 tests au total.
+4. `fix: translate command errors and pluralize breakdown label` : messages d'erreur en français
+   mappés depuis les codes de commande, accord « panne / pannes ».
+5. Documentation de clôture : `docs/domain-model.md` (section 14), `docs/scoring.md` (section 11,
+   score de démonstration non officiel), `docs/architecture.md` (section 16), `CHANGELOG.md`,
+   `README.md`, `AGENTS.md`.
+
+### Décisions humaines
+
+- GO explicite après le Plan, avec les 4 amendements ci-dessus.
+- Absence de tag et de push confirmée ; M2 complet reste hors périmètre.
+
+### Résultats réels des scénarios (calibration non modifiée)
+
+Mesurés par `src/tests/scenarios/playable-scenario.spec.ts` sur 120 jours :
+
+| Seed | Politique | Trésorerie finale (USD) | Profit (USD) |  Econ |    Op | Score | Pannes |
+| ---- | --------- | ----------------------: | -----------: | ----: | ----: | ----: | -----: |
+| 42   | `golden`  |              62 660 207 |   54 660 207 | 1,000 | 0,874 |   962 |      5 |
+| 42   | `naive`   |              47 717 024 |   39 717 024 | 0,993 | 0,658 |   893 |      5 |
+| 42   | `idle`    |                 500 000 |   −7 500 000 | 0,000 | 0,000 |     0 |      5 |
+| 7    | `golden`  |              57 977 181 |   49 977 181 | 1,000 | 0,874 |   962 |      5 |
+| 7    | `naive`   |              45 075 961 |   37 075 961 | 0,927 | 0,617 |   834 |      5 |
+| 7    | `idle`    |                 500 000 |   −7 500 000 | 0,000 | 0,000 |     0 |      5 |
+
+`golden` sélectionne le minerai ≥ 0,30 % et ajuste l'extraction au débit de l'usine
+(2 blocs/j) ; `naive` extrait 3 blocs/j dans l'ordre de la grille sans sélection ni timing.
+L'objectif de 40 M USD est donc atteignable par une gestion sélective (Econ = 1) et **non
+trivial** : `naive` reste sous l'objectif sur les deux seeds (39,72 M et 37,08 M) et perd 69 à
+128 points. Aucun paramètre n'a été retouché pour obtenir ces résultats.
+
+### Erreurs de l'IA détectées
+
+1. **Typage `save.ts`** : `isLegacyV1State` retournait `Record<string, unknown>`, provoquant deux
+   erreurs `TS2322` dans `migrateV1ToV2`. Corrigé avec une interface `LegacyV1State` et un
+   prédicat de type dédié.
+2. **Sur-minage du premier scénario `golden-grade`** : extraire 3 blocs/j saturait l'usine
+   (20 000 t/j) et laissait 1 000 000 t en stock ; l'objectif 40 M n'était pas atteint (33,25 M
+   de profit, seed 42). Le scénario témoin a été corrigé pour **s'adapter au débit de l'usine**
+   sans toucher aux paramètres du jeu.
+3. **Compteur UI lu trop tôt au smoke test** : les lectures DOM immédiatement après
+   `dispatchEvent` voyaient la valeur précédente (mise à jour Vue asynchrone) ; le test a attendu
+   un tick macro après chaque clic, confirmant `3/3 blocs` et le refus du 4ᵉ clic.
+4. **Messages anglais et pluriel** : le premier rendu affichait les erreurs du moteur en anglais
+   et « 1 pannes » ; corrigé dans le store et l'interface.
+
+### Vérifications
+
+- `npm test` : 13 fichiers, **74 tests** verts (45 M1 conservés + 29).
+- `npm run build`, `npm run lint`, `npm run format:check` : verts.
+- Smoke test manuel sur le build de production (`npm run preview`) : rendu de la carte, clics
+  d'extraction, limite 3 blocs/j avec message français, +7 jours, panne, traitement, vente et score
+  mis à jour ; aucune erreur console.
+
+### Revue honnête (limites et fragilités)
+
+- **UI simplifiée par choix** : pas de survol de case, pas d'animation, pas de sélecteur de seed ni
+  de cut-off ; le joueur clique directement sur la face supérieure visible.
+- **Domaine très simplifié** par rapport à la cible M2 : géologie RNG sans géostatistique, pas de
+  pente/rampe, pas de flotte ni de Dijkstra, stock unique, pas d'Au, pas de CAPEX/royalties/impôts,
+  faillite immédiate sans ligne de crédit. Tout est listé dans `docs/domain-model.md` §14 et
+  `docs/adr/0010-tranche-jouable-3h.md`.
+- **Score de démonstration non officiel** (2 composantes, 70/30) ; `docs/scoring.md` §1-10 reste la
+  référence du score officiel à 5 piliers.
+- **Calibration non sourcée** : tous les chiffres de `config/gameplay.ts` sont des ordres de
+  grandeur provisoires ; ils n'ont pas été ajustés pour les scénarios.
+- **Persistance** : la tranche écrit `filon.save.v2` et lit `filon.save.v1` via la migration
+  non destructive de l'ADR-0008 ; les futurs formats M2+ nécessiteront une migration dédiée.
+- **Tests UI automatisés absents** : contrôle manuel dans le navigateur uniquement (comme en M1).
+- Aucun tag créé, aucun push effectué ; validation humaine attendue.
