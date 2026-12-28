@@ -337,6 +337,89 @@ function onReset(): void {
       </div>
     </section>
 
+    <details class="help-panel">
+      <summary>Aide et règles du jeu</summary>
+      <dl class="help-list">
+        <div>
+          <dt>But du jeu</dt>
+          <dd>
+            Diriger l'exploitation pendant {{ GAME_CONFIG.campaignDays }} jours : extraire le
+            minerai, vendre le concentré, rester solvable et limiter les incidents et les déchets
+            pour obtenir le meilleur score.
+          </dd>
+        </div>
+        <div>
+          <dt>Flèches et Entrée</dt>
+          <dd>
+            Les flèches déplacent le mineur sur la carte. Entrée extrait le bloc de la fosse sous le
+            mineur ou vend le concentré à proximité de l'usine ; le clic extrait aussi un bloc.
+          </dd>
+        </div>
+        <div>
+          <dt>Seuil de coupure</dt>
+          <dd>
+            Un bloc est envoyé à l'usine comme minerai si sa teneur est supérieure ou égale au seuil
+            ({{ GAMEPLAY_CONFIG.cutoffMinPct.toFixed(2) }}–{{
+              GAMEPLAY_CONFIG.cutoffMaxPct.toFixed(2)
+            }}
+            % Cu) ; sinon il part en stérile. Les blocs déjà extraits ne changent pas.
+          </dd>
+        </div>
+        <div>
+          <dt>Prévention</dt>
+          <dd>
+            Le budget de prévention sécurité réduit le risque d'incident proportionnellement aux
+            blocs extraits du jour, contre un coût quotidien (aucune :
+            {{ formatCash(GAMEPLAY_CONFIG.safetyBudgetNoneCostUsdPerDay) }}/j, standard :
+            {{ formatCash(GAMEPLAY_CONFIG.safetyBudgetStandardCostUsdPerDay) }}/j pour -{{
+              Math.round(GAMEPLAY_CONFIG.safetyBudgetStandardReduction * 100)
+            }}
+            %, renforcée :
+            {{ formatCash(GAMEPLAY_CONFIG.safetyBudgetReinforcedCostUsdPerDay) }}/j pour -{{
+              Math.round(GAMEPLAY_CONFIG.safetyBudgetReinforcedReduction * 100)
+            }}
+            %). Un incident coûte {{ formatCash(GAMEPLAY_CONFIG.incidentCostUsd) }}.
+          </dd>
+        </div>
+        <div>
+          <dt>Maintenance</dt>
+          <dd>
+            La maintenance préventive coûte
+            {{ formatCash(GAMEPLAY_CONFIG.preventiveMaintenanceCostUsdPerDay) }}/j et réduit de
+            {{ Math.round(GAMEPLAY_CONFIG.preventiveMaintenanceBreakdownReduction * 100) }} % la
+            probabilité de panne d'usine ({{
+              Math.round(GAMEPLAY_CONFIG.breakdownProbabilityPerDay * 100)
+            }}
+            %/j de base). Une panne immobilise l'usine
+            {{ GAMEPLAY_CONFIG.breakdownDurationDays }} jours et coûte
+            {{ formatCash(GAMEPLAY_CONFIG.breakdownRepairCostUsd) }}.
+          </dd>
+        </div>
+        <div>
+          <dt>Redevance</dt>
+          <dd>
+            Une redevance de {{ Math.round(GAMEPLAY_CONFIG.royaltyRate * 100) }} % est prélevée sur
+            le chiffre d'affaires brut de chaque vente de concentré.
+          </dd>
+        </div>
+        <div>
+          <dt>Score</dt>
+          <dd>
+            Score de démonstration sur 1000, non officiel (calibration provisoire) : Économie
+            {{ Math.round(GAMEPLAY_CONFIG.econWeight * 100) }} % (profit net après réhabilitation
+            rapporté à l'objectif de {{ formatCash(GAMEPLAY_CONFIG.profitTargetUsd) }}) ·
+            Exploitation {{ Math.round(GAMEPLAY_CONFIG.exploitationWeight * 100) }} % (Cu vendu / Cu
+            extrait, pondéré par l'activité) · Sécurité
+            {{ Math.round(GAMEPLAY_CONFIG.safetyWeight * 100) }} % (incidents pour 100 blocs
+            extraits) · Environnement {{ Math.round(GAMEPLAY_CONFIG.environmentWeight * 100) }} %
+            (stériles + résidus / t de Cu vendu, plein score à ≤
+            {{ GAMEPLAY_CONFIG.envIntensityFullTonnesPerTonneCu }} t/t, nul à ≥
+            {{ GAMEPLAY_CONFIG.envIntensityZeroTonnesPerTonneCu }} t/t).
+          </dd>
+        </div>
+      </dl>
+    </details>
+
     <p v-if="store.lastError" class="error" role="alert">{{ store.lastError }}</p>
 
     <main class="workspace">
@@ -645,6 +728,41 @@ h1 {
 }
 .btn.danger {
   color: #e7b0a8;
+}
+.help-panel {
+  background: var(--color-panel);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  padding: 0.85rem 1rem;
+}
+.help-panel summary {
+  cursor: pointer;
+  color: var(--color-accent-soft);
+  font-weight: 600;
+}
+.help-list {
+  margin: 0.85rem 0 0;
+  display: grid;
+  gap: 0.55rem;
+}
+.help-list > div {
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid #22303a;
+}
+.help-list > div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.help-list dt {
+  color: var(--color-text);
+  font-weight: 600;
+  margin-bottom: 0.15rem;
+}
+.help-list dd {
+  margin: 0;
+  color: var(--color-text-soft);
+  font-size: 0.86rem;
+  line-height: 1.45;
 }
 .error {
   margin: 0;
