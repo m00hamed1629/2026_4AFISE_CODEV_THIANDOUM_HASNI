@@ -1,5 +1,8 @@
 ﻿import { GAME_CONFIG } from '../config/constants';
+import { GAMEPLAY_CONFIG } from '../config/gameplay';
 import { formatGameDate } from '../core/date';
+import { getSurfaceBlock, type BlockClass } from '../domain/deposit';
+import { getCopperPriceUsdPerTonne, quoteConcentrateSale, type SaleQuote } from '../domain/market';
 import type { GameState } from './game-state';
 
 export interface HudViewModel {
@@ -9,9 +12,44 @@ export interface HudViewModel {
   readonly companyName: string;
   readonly seed: number;
   readonly progress: number;
+  readonly extractionUsedToday: number;
+  readonly extractionLimitPerDay: number;
+  readonly isEnded: boolean;
+}
+
+export interface MineCellViewModel {
+  readonly x: number;
+  readonly y: number;
+  readonly bench: number;
+  readonly gradePct: number | null;
+  readonly blockClass: BlockClass | 'exhausted';
+  readonly isOre: boolean;
+}
+
+export interface MineGridViewModel {
+  readonly size: number;
+  readonly benchCount: number;
+  readonly cells: readonly MineCellViewModel[];
+  readonly extractedBlocks: number;
+}
+
+export interface OperationsViewModel {
+  readonly oreStockTonnes: number;
+  readonly oreStockCuTonnes: number;
+  readonly oreGradePct: number;
+  readonly concentrateTonnes: number;
+  readonly concentrateCuTonnes: number;
+  readonly copperPriceUsdPerTonne: number;
+  readonly saleQuote: SaleQuote;
+  readonly plantDownDays: number;
+  readonly breakdownCount: number;
+  readonly copperMinedTonnes: number;
+  readonly copperSoldTonnes: number;
 }
 
 const hudCache = new WeakMap<GameState, HudViewModel>();
+const gridCache = new WeakMap<GameState, MineGridViewModel>();
+const operationsCache = new WeakMap<GameState, OperationsViewModel>();
 
 export function selectTick(state: GameState): number {
   return state.tick;
@@ -40,7 +78,76 @@ export function selectHud(state: GameState): HudViewModel {
     companyName: state.companyName,
     seed: state.seed,
     progress: selectProgress(state),
+    extractionUsedToday: state.blocksExtractedToday,
+    extractionLimitPerDay: GAMEPLAY_CONFIG.maxBlocksExtractedPerDay,
+    isEnded: state.endReason !== null,
   };
   hudCache.set(state, hud);
   return hud;
+}
+
+export function selectMineGrid(state: GameState): MineGridViewModel {
+  const cached = gridCache.get(state);
+  if (cached) return cached;
+
+  const size = GAMEPLAY_CONFIG.gridSize;
+  const cells: MineCellViewModel[] = [];
+  let extractedBlocks = 0;
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const surface = getSurfaceBlock(state.seed, state.extractedByColumn, x, y);
+      if (surface === null) {
+        cells.push({
+          x,
+          y,
+          bench: GAMEPLAY_CONFIG.benchCount,
+          gradePct: null,
+          blockClass: 'exhausted',
+          isOre: false,
+        });
+      } else {
+        cells.push({
+          x: surface.x,
+          y: surface.y,
+          bench: surface.bench,
+          gradePct: surface.gradePct,
+          blockClass: surface.blockClass,
+          isOre: surface.isOre,
+        });
+      }
+    }
+    extractedBlocks += state.extractedByColumn.slice(y * size, (y + 1) * size).reduce((a, b) => a + b, 0);
+  }
+
+  const grid: MineGridViewModel = {
+    size,
+    benchCount: GAMEPLAY_CONFIG.benchCount,
+    cells,
+    extractedBlocks,
+  };
+  gridCache.set(state, grid);
+  return grid;
+}
+
+export function selectOperations(state: GameState): OperationsViewModel {
+  const cached = operationsCache.get(state);
+  if (cached) return cached;
+
+  const copperPriceUsdPerTonne = getCopperPriceUsdPerTonne(state.seed, state.tick);
+  const ops: OperationsViewModel = {
+    oreStockTonnes: state.oreStockTonnes,
+    oreStockCuTonnes: state.oreStockCuTonnes,
+    oreGradePct:
+      state.oreStockTonnes > 0 ? (state.oreStockCuTonnes / state.oreStockTonnes) * 100 : 0,
+    concentrateTonnes: state.concentrateTonnes,
+    concentrateCuTonnes: state.concentrateCuTonnes,
+    copperPriceUsdPerTonne,
+    saleQuote: quoteConcentrateSale(state, copperPriceUsdPerTonne),
+    plantDownDays: state.plantDownDays,
+    breakdownCount: state.breakdownCount,
+    copperMinedTonnes: state.copperMinedTonnes,
+    copperSoldTonnes: state.copperSoldTonnes,
+  };
+  operationsCache.set(state, ops);
+  return ops;
 }

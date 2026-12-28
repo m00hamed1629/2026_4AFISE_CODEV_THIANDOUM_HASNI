@@ -1,0 +1,66 @@
+/**
+ * Calibration parameters for the 3h playable slice.
+ *
+ * Every number is a provisional game calibration, NOT a sourced engineering
+ * or market datum. Units and assumptions are stated on each field.
+ */
+import { GEOLOGY_VERSION } from '../core/version';
+
+export const GAMEPLAY_CONFIG = {
+  /** Version of the deterministic grade generator. */
+  geologyVersion: GEOLOGY_VERSION,
+
+  /** Deposit geometry: 12 x 12 columns x 3 benches (dimensionless counts). */
+  gridSize: 12,
+  benchCount: 3,
+  macroCellSize: 2,
+
+  /** Mass of one block, tonnes (order of magnitude, to source). */
+  blockTonnes: 10_000,
+
+  /** Copper grade bounds, % mass (provisional porphyry calibration, to source). */
+  gradeMinPct: 0.08,
+  gradeMaxPct: 0.85,
+  macroWeight: 0.65,
+  detailWeight: 0.35,
+
+  /** Classification thresholds, % Cu (game calibration). */
+  oreCutoffGradePct: 0.30,
+  gradeLowUpperPct: 0.45,
+  gradeMediumUpperPct: 0.60,
+
+  /** Daily extraction cap, blocks (3 x 10 000 t = 30 000 t/day). */
+  maxBlocksExtractedPerDay: 3,
+
+  /** Mining and hauling costs, USD/t (order of magnitude, to source). */
+  extractionCostUsdPerTonne: 2.5,
+  haulingCostUsdPerTonne: 1.5,
+
+  /** Aggregated treatment plant, tonnes/day and USD/t (game calibration). */
+  plantCapacityTonnesPerDay: 20_000,
+  processingCostUsdPerTonne: 9,
+  copperRecovery: 0.88,
+  concentrateGradePct: 25,
+
+  /** Fixed daily site cost, USD/day (game calibration). */
+  fixedCostUsdPerDay: 50_000,
+
+  /** Monthly copper price, USD/t and relative variation (game calibration). */
+  copperPriceBaseUsdPerTonne: 9_000,
+  copperPriceVariation: 0.20,
+  marketPeriodDays: 30,
+
+  /** Concentrate sales terms (simplified, game calibration). */
+  copperPayability: 0.965,
+  treatmentChargeUsdPerTonneConcentrate: 100,
+
+  /** Plant breakdown: Bernoulli probability/day, days down, repair USD. */
+  breakdownProbabilityPerDay: 0.03,
+  breakdownDurationDays: 2,
+  breakdownRepairCostUsd: 300_000,
+
+  /** Demo score target: net profit vs initial treasury, USD (provisional). */
+  profitTargetUsd: 40_000_000,
+  econWeight: 0.70,
+  operationalWeight: 0.30,
+} as const;

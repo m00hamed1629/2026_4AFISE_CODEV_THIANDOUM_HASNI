@@ -1,9 +1,18 @@
 ﻿import { describe, expect, it } from 'vitest';
 
 import { GAME_CONFIG } from '../../engine/config/constants';
+import { GAMEPLAY_CONFIG } from '../../engine/config/gameplay';
+import { getCopperPriceUsdPerTonne } from '../../engine/domain/market';
 import { createInitialState } from '../../engine/state/game-state';
 import { applyTick, createTickContext } from '../../engine/sim/tick';
-import { selectCash, selectDate, selectHud, selectProgress } from '../../engine/state/selectors';
+import {
+  selectCash,
+  selectDate,
+  selectHud,
+  selectMineGrid,
+  selectOperations,
+  selectProgress,
+} from '../../engine/state/selectors';
 
 describe('selectors', () => {
   it('derives date and cash from state', () => {
@@ -24,6 +33,8 @@ describe('selectors', () => {
     const hudA = selectHud(state);
     const hudB = selectHud(state);
     expect(hudB).toBe(hudA);
+    expect(selectMineGrid(state)).toBe(selectMineGrid(state));
+    expect(selectOperations(state)).toBe(selectOperations(state));
 
     const next = applyTick(state, createTickContext(state));
     const hudC = selectHud(next);
@@ -41,7 +52,23 @@ describe('selectors', () => {
       cashUsd: GAME_CONFIG.initialCashUsd,
       companyName: GAME_CONFIG.defaultCompanyName,
       seed: 7,
+      extractionUsedToday: 0,
+      extractionLimitPerDay: GAMEPLAY_CONFIG.maxBlocksExtractedPerDay,
+      isEnded: false,
     });
     expect(state).toEqual(frozen);
+  });
+
+  it('exposes the full surface grid and market/plant view models', () => {
+    const state = createInitialState({ seed: 7 });
+    const grid = selectMineGrid(state);
+    expect(grid.size).toBe(GAMEPLAY_CONFIG.gridSize);
+    expect(grid.benchCount).toBe(GAMEPLAY_CONFIG.benchCount);
+    expect(grid.cells.length).toBe(GAMEPLAY_CONFIG.gridSize * GAMEPLAY_CONFIG.gridSize);
+    expect(grid.cells[0]?.bench).toBe(0);
+
+    const ops = selectOperations(state);
+    expect(ops.copperPriceUsdPerTonne).toBe(getCopperPriceUsdPerTonne(state.seed, state.tick));
+    expect(ops.saleQuote.proceedsUsd).toBe(0);
   });
 });

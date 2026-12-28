@@ -1,8 +1,9 @@
 ﻿import { describe, expect, it } from 'vitest';
 
+import { GAME_CONFIG } from '../../engine/config/constants';
+import { GAMEPLAY_CONFIG } from '../../engine/config/gameplay';
 import { createInitialState } from '../../engine/state/game-state';
 import { applyTick, createTickContext } from '../../engine/sim/tick';
-import { GAME_CONFIG } from '../../engine/config/constants';
 
 describe('createInitialState', () => {
   it('creates a deterministic minimal state', () => {
@@ -13,6 +14,17 @@ describe('createInitialState', () => {
       tick: 0,
       cashUsd: GAME_CONFIG.initialCashUsd,
       companyName: GAME_CONFIG.defaultCompanyName,
+      endReason: null,
+      extractedByColumn: Array(GAMEPLAY_CONFIG.gridSize ** 2).fill(0),
+      blocksExtractedToday: 0,
+      oreStockTonnes: 0,
+      oreStockCuTonnes: 0,
+      concentrateTonnes: 0,
+      concentrateCuTonnes: 0,
+      copperMinedTonnes: 0,
+      copperSoldTonnes: 0,
+      plantDownDays: 0,
+      breakdownCount: 0,
     });
   });
 
@@ -32,18 +44,19 @@ describe('applyTick', () => {
     expect(next).not.toBe(state);
   });
 
-  it('is deterministic for the same state', () => {
-    const state = createInitialState({ seed: 99 });
-    const a = applyTick(state, createTickContext(state));
-    const b = applyTick(state, createTickContext(state));
-    expect(a).toEqual(b);
+  it('resets the daily extraction allowance on each tick', () => {
+    const state = { ...createInitialState({ seed: 1 }), blocksExtractedToday: 3 };
+    const next = applyTick(state, createTickContext(state));
+    expect(next.blocksExtractedToday).toBe(0);
   });
 
-  it('advances repeatedly to the expected tick', () => {
-    let state = createInitialState({ seed: 5 });
-    for (let i = 0; i < 10; i += 1) {
+  it('ends the campaign when the configured day count is reached', () => {
+    let state = createInitialState({ seed: 1 });
+    for (let i = 0; i < GAME_CONFIG.campaignDays; i += 1) {
       state = applyTick(state, createTickContext(state));
     }
-    expect(state.tick).toBe(10);
+    expect(state.tick).toBe(GAME_CONFIG.campaignDays);
+    expect(state.endReason).toBe('campaign_complete');
+    expect(applyTick(state, createTickContext(state))).toBe(state);
   });
 });

@@ -1,4 +1,7 @@
 ﻿import { GAME_CONFIG } from '../config/constants';
+import { GAMEPLAY_CONFIG } from '../config/gameplay';
+
+export type EndReason = 'campaign_complete' | 'bankrupt';
 
 export interface GameState {
   readonly schemaVersion: number;
@@ -6,20 +9,52 @@ export interface GameState {
   readonly tick: number;
   readonly cashUsd: number;
   readonly companyName: string;
+  readonly endReason: EndReason | null;
+  /** Number of extracted benches per column (0..benchCount), row-major. */
+  readonly extractedByColumn: readonly number[];
+  readonly blocksExtractedToday: number;
+  readonly oreStockTonnes: number;
+  readonly oreStockCuTonnes: number;
+  readonly concentrateTonnes: number;
+  readonly concentrateCuTonnes: number;
+  readonly copperMinedTonnes: number;
+  readonly copperSoldTonnes: number;
+  readonly plantDownDays: number;
+  readonly breakdownCount: number;
 }
 
 export interface CreateInitialStateOptions {
   readonly seed?: number;
   readonly companyName?: string;
   readonly cashUsd?: number;
+  readonly tick?: number;
 }
 
 export function createInitialState(options: CreateInitialStateOptions = {}): GameState {
   return {
     schemaVersion: GAME_CONFIG.schemaVersion,
     seed: options.seed ?? GAME_CONFIG.defaultSeed,
-    tick: 0,
+    tick: options.tick ?? 0,
     cashUsd: options.cashUsd ?? GAME_CONFIG.initialCashUsd,
     companyName: options.companyName ?? GAME_CONFIG.defaultCompanyName,
+    endReason: null,
+    extractedByColumn: Array<number>(GAMEPLAY_CONFIG.gridSize ** 2).fill(0),
+    blocksExtractedToday: 0,
+    oreStockTonnes: 0,
+    oreStockCuTonnes: 0,
+    concentrateTonnes: 0,
+    concentrateCuTonnes: 0,
+    copperMinedTonnes: 0,
+    copperSoldTonnes: 0,
+    plantDownDays: 0,
+    breakdownCount: 0,
   };
+}
+
+/** Pure end-condition check applied after any cash outflow. */
+export function endIfBankrupt(state: GameState): GameState {
+  if (state.endReason === null && state.cashUsd < 0) {
+    return { ...state, endReason: 'bankrupt' };
+  }
+  return state;
 }

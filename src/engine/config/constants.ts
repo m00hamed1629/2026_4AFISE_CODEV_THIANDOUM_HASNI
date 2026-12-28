@@ -1,5 +1,5 @@
 ﻿/**
- * M1 calibration constants.
+ * Core loop calibration constants.
  *
  * All values are provisional calibration assumptions (not sourced from a
  * real feasibility study). Units are noted in comments.
@@ -17,11 +17,11 @@ export const GAME_CONFIG = {
   startMonth: 1, // 1-12
   startDay: 1,
 
-  /** Campaign length in days (ticks). ~6 years, provisional. */
-  campaignDays: 2190,
+  /** Campaign length in days (ticks). Provisional calibration for the 3h playable slice. */
+  campaignDays: 120,
 
-  /** Initial treasury, USD. Provisional order of magnitude. */
-  initialCashUsd: 50_000_000,
+  /** Initial treasury, USD. Provisional calibration for the 3h playable slice. */
+  initialCashUsd: 8_000_000,
 
   /** Default company name shown in UI. */
   defaultCompanyName: 'Filon Mining Co.',

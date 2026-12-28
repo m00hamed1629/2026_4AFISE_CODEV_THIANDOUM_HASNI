@@ -1,10 +1,24 @@
 ﻿import { GAME_CONFIG } from '../config/constants';
+import { GAMEPLAY_CONFIG } from '../config/gameplay';
+import { columnIndex, getBlockGradePct, getSurfaceBlock, isOreGrade } from '../domain/deposit';
+import { quoteConcentrateSale } from '../domain/market';
 import { applyTick, createTickContext } from '../sim/tick';
-import type { GameState } from './game-state';
+import { endIfBankrupt, type GameState } from './game-state';
 
-export type Command = { readonly type: 'ADVANCE_DAYS'; readonly days: number };
+export type Command =
+  | { readonly type: 'ADVANCE_DAYS'; readonly days: number }
+  | { readonly type: 'EXTRACT_BLOCK'; readonly x: number; readonly y: number }
+  | { readonly type: 'SELL_CONCENTRATE' };
 
-export type CommandErrorCode = 'INVALID_COMMAND' | 'INVALID_DAYS' | 'UNKNOWN_COMMAND';
+export type CommandErrorCode =
+  | 'INVALID_COMMAND'
+  | 'INVALID_DAYS'
+  | 'UNKNOWN_COMMAND'
+  | 'GAME_OVER'
+  | 'INVALID_COORDINATES'
+  | 'COLUMN_EXHAUSTED'
+  | 'EXTRACTION_LIMIT_REACHED'
+  | 'NO_CONCENTRATE';
 
 export interface CommandSuccess {
   readonly ok: true;
@@ -24,20 +38,7 @@ function fail(state: GameState, code: CommandErrorCode, error: string): CommandF
   return { ok: false, state, code, error };
 }
 
-function isAdvanceDaysCommand(command: Command): command is { type: 'ADVANCE_DAYS'; days: number } {
-  return command.type === 'ADVANCE_DAYS';
-}
-
-export function applyCommand(state: GameState, command: Command): CommandResult {
-  if (!isAdvanceDaysCommand(command)) {
-    return fail(
-      state,
-      'UNKNOWN_COMMAND',
-      `Unknown command type: ${String((command as { type?: unknown }).type)}`,
-    );
-  }
-
-  const { days } = command;
+function applyAdvanceDays(state: GameState, days: number): CommandResult {
   if (!Number.isInteger(days) || days < 1 || days > GAME_CONFIG.maxAdvanceDays) {
     return fail(
       state,
@@ -47,9 +48,88 @@ export function applyCommand(state: GameState, command: Command): CommandResult 
   }
 
   let next = state;
-  for (let i = 0; i < days; i += 1) {
+  for (let i = 0; i < days && next.endReason === null; i += 1) {
     next = applyTick(next, createTickContext(next));
   }
-
   return { ok: true, state: next };
+}
+
+function applyExtractBlock(state: GameState, x: number, y: number): CommandResult {
+  if (!Number.isInteger(x) || !Number.isInteger(y)) {
+    return fail(state, 'INVALID_COORDINATES', 'Block coordinates must be integers');
+  }
+  let index: number;
+  try {
+    index = columnIndex(x, y);
+  } catch {
+    return fail(state, 'INVALID_COORDINATES', 'Block coordinates are outside the mine grid');
+  }
+
+  const c = GAMEPLAY_CONFIG;
+  const surface = getSurfaceBlock(state.seed, state.extractedByColumn, x, y);
+  if (surface === null) {
+    return fail(state, 'COLUMN_EXHAUSTED', 'All benches in this column have been extracted');
+  }
+  if (state.blocksExtractedToday >= c.maxBlocksExtractedPerDay) {
+    return fail(
+      state,
+      'EXTRACTION_LIMIT_REACHED',
+      `Daily extraction limit reached (${c.maxBlocksExtractedPerDay} blocks/day)`,
+    );
+  }
+
+  const cost =
+    c.blockTonnes * (c.extractionCostUsdPerTonne + c.haulingCostUsdPerTonne);
+  const gradePct = getBlockGradePct(state.seed, x, y, surface.bench);
+  const extractedByColumn = [...state.extractedByColumn];
+  extractedByColumn[index] = surface.extractedCount + 1;
+
+  const copperTonnes = isOreGrade(gradePct) ? (c.blockTonnes * gradePct) / 100 : 0;
+  const next: GameState = {
+    ...state,
+    cashUsd: state.cashUsd - cost,
+    extractedByColumn,
+    blocksExtractedToday: state.blocksExtractedToday + 1,
+    oreStockTonnes: state.oreStockTonnes + (copperTonnes > 0 ? c.blockTonnes : 0),
+    oreStockCuTonnes: state.oreStockCuTonnes + copperTonnes,
+    copperMinedTonnes: state.copperMinedTonnes + copperTonnes,
+  };
+
+  return { ok: true, state: endIfBankrupt(next) };
+}
+
+function applySellConcentrate(state: GameState): CommandResult {
+  if (state.concentrateTonnes <= 0) {
+    return fail(state, 'NO_CONCENTRATE', 'No concentrate available for sale');
+  }
+  const quote = quoteConcentrateSale(state);
+  const next: GameState = {
+    ...state,
+    cashUsd: state.cashUsd + quote.proceedsUsd,
+    concentrateTonnes: 0,
+    concentrateCuTonnes: 0,
+    copperSoldTonnes: state.copperSoldTonnes + state.concentrateCuTonnes,
+  };
+  return { ok: true, state: endIfBankrupt(next) };
+}
+
+export function applyCommand(state: GameState, command: Command): CommandResult {
+  if (state.endReason !== null) {
+    return fail(state, 'GAME_OVER', 'The game has ended');
+  }
+
+  switch (command.type) {
+    case 'ADVANCE_DAYS':
+      return applyAdvanceDays(state, command.days);
+    case 'EXTRACT_BLOCK':
+      return applyExtractBlock(state, command.x, command.y);
+    case 'SELL_CONCENTRATE':
+      return applySellConcentrate(state);
+    default:
+      return fail(
+        state,
+        'UNKNOWN_COMMAND',
+        `Unknown command type: ${String((command as { type?: unknown }).type)}`,
+      );
+  }
 }

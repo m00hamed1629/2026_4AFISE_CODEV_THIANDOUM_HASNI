@@ -1,6 +1,7 @@
 ﻿import { describe, expect, it } from 'vitest';
 
 import { GAME_CONFIG } from '../../engine/config/constants';
+import { GAMEPLAY_CONFIG } from '../../engine/config/gameplay';
 import { hashState } from '../../engine/core/hash';
 import { applyCommand } from '../../engine/state/commands';
 import { createInitialState } from '../../engine/state/game-state';
@@ -17,7 +18,7 @@ describe('save', () => {
   it('round-trips a save envelope', () => {
     let state = createInitialState({ seed: 123 });
     state = applyTick(state, createTickContext(state));
-    const commandResult = applyCommand(state, { type: 'ADVANCE_DAYS', days: 3 });
+    const commandResult = applyCommand(state, { type: 'EXTRACT_BLOCK', x: 0, y: 0 });
     expect(commandResult.ok).toBe(true);
     if (!commandResult.ok) return;
 
@@ -39,6 +40,8 @@ describe('save', () => {
       tick: save.tick,
       seed: save.seed,
       schemaVersion: save.schemaVersion,
+      engineVersion: save.engineVersion,
+      geologyVersion: save.geologyVersion,
     });
     expect(a).toBe(b);
     expect(saveToJson(save)).toBe(a);
@@ -83,21 +86,31 @@ describe('save', () => {
     ).toThrow(/malformed/i);
   });
 
-  it('loads a legacy v1 save with a non-canonical key order', () => {
+  it('migrates a legacy v1 save with a non-canonical key order into v2', () => {
     const legacyJson =
       '{"state":{"tick":3,"seed":42,"schemaVersion":1,"cashUsd":50000000,"companyName":"Legacy Mine"},"tick":3,"seed":42,"schemaVersion":1}';
     const loaded = deserializeSave(legacyJson);
 
     expect(loaded.tick).toBe(3);
     expect(loaded.seed).toBe(42);
-    expect(loaded.state).toEqual({
-      schemaVersion: GAME_CONFIG.schemaVersion,
+    expect(loaded.schemaVersion).toBe(GAME_CONFIG.schemaVersion);
+    expect(loaded.state).toEqual(createInitialState({
       seed: 42,
       tick: 3,
       cashUsd: 50_000_000,
       companyName: 'Legacy Mine',
-    });
+    }));
     expect(saveToJson(loaded)).toBe(serializeSave(loaded));
+  });
+
+  it('rejects a malformed v1 save before migration', () => {
+    const badV1 = {
+      schemaVersion: 1,
+      seed: 42,
+      tick: 3,
+      state: { schemaVersion: 1, seed: 42, tick: 3, cashUsd: Number.NaN, companyName: 'X' },
+    };
+    expect(() => parseSave(badV1)).toThrow(/malformed/i);
   });
 
   it('ignores unknown envelope and state properties', () => {
@@ -139,8 +152,28 @@ describe('save', () => {
     expect(() => parseSave({ ...save, seed: -1 })).toThrow(/malformed/i);
   });
 
-  it('includes current schema version', () => {
+  it('rejects inconsistent extracted column arrays and extraction counters', () => {
+    const save = createSave(createInitialState({ seed: 5 }));
+    const cellCount = GAMEPLAY_CONFIG.gridSize * GAMEPLAY_CONFIG.gridSize;
+
+    expect(() =>
+      parseSave({ ...save, state: { ...save.state, extractedByColumn: [0] } }),
+    ).toThrow(/extractedByColumn/i);
+    expect(() =>
+      parseSave({
+        ...save,
+        state: { ...save.state, extractedByColumn: Array(cellCount).fill(9) },
+      }),
+    ).toThrow(/extractedByColumn/i);
+    expect(() =>
+      parseSave({ ...save, state: { ...save.state, blocksExtractedToday: 4 } }),
+    ).toThrow(/blocksExtractedToday/i);
+  });
+
+  it('includes current schema, engine and geology versions', () => {
     const save = createSave(createInitialState());
     expect(save.schemaVersion).toBe(GAME_CONFIG.schemaVersion);
+    expect(save.engineVersion).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(save.geologyVersion).toBe(GAMEPLAY_CONFIG.geologyVersion);
   });
 });

@@ -1,9 +1,14 @@
 ﻿import { GAME_CONFIG } from '../config/constants';
+import { GAMEPLAY_CONFIG } from '../config/gameplay';
 import { canonicalStringify } from '../core/hash';
-import { createInitialState, type GameState } from './game-state';
+import { ENGINE_VERSION } from '../core/version';
+import { columnCount } from '../domain/deposit';
+import { createInitialState, type EndReason, type GameState } from './game-state';
 
 export interface SaveEnvelope {
   readonly schemaVersion: number;
+  readonly engineVersion: string;
+  readonly geologyVersion: number;
   readonly seed: number;
   readonly tick: number;
   readonly state: GameState;
@@ -21,7 +26,23 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
-function isGameState(value: unknown): value is GameState {
+function isNonNegativeNumber(value: unknown): value is number {
+  return isFiniteNumber(value) && value >= 0;
+}
+
+function isEndReason(value: unknown): value is EndReason | null {
+  return value === null || value === 'campaign_complete' || value === 'bankrupt';
+}
+
+interface LegacyV1State {
+  readonly schemaVersion: number;
+  readonly seed: number;
+  readonly tick: number;
+  readonly cashUsd: number;
+  readonly companyName: string;
+}
+
+function isLegacyV1State(value: unknown): value is LegacyV1State {
   if (!isRecord(value)) return false;
   return (
     isFiniteInteger(value.schemaVersion) &&
@@ -35,9 +56,113 @@ function isGameState(value: unknown): value is GameState {
   );
 }
 
+function validateStateFields(value: unknown): Record<string, unknown> {
+  if (!isRecord(value)) {
+    throw new Error('Invalid save: malformed game state');
+  }
+  const s = value;
+  if (
+    !isFiniteInteger(s.schemaVersion) ||
+    !isFiniteInteger(s.seed) ||
+    s.seed < 0 ||
+    !isFiniteInteger(s.tick) ||
+    s.tick < 0 ||
+    !isFiniteNumber(s.cashUsd) ||
+    typeof s.companyName !== 'string' ||
+    s.companyName.trim().length === 0
+  ) {
+    throw new Error('Invalid save: malformed game state');
+  }
+  if (!isEndReason(s.endReason)) {
+    throw new Error('Invalid save: malformed endReason');
+  }
+  if (!Array.isArray(s.extractedByColumn) || s.extractedByColumn.length !== columnCount()) {
+    throw new Error('Invalid save: malformed extractedByColumn');
+  }
+  for (const count of s.extractedByColumn) {
+    if (!isFiniteInteger(count) || count < 0 || count > GAMEPLAY_CONFIG.benchCount) {
+      throw new Error('Invalid save: malformed extractedByColumn');
+    }
+  }
+  if (
+    !isFiniteInteger(s.blocksExtractedToday) ||
+    s.blocksExtractedToday < 0 ||
+    s.blocksExtractedToday > GAMEPLAY_CONFIG.maxBlocksExtractedPerDay
+  ) {
+    throw new Error('Invalid save: malformed blocksExtractedToday');
+  }
+  const numericFields = [
+    s.oreStockTonnes,
+    s.oreStockCuTonnes,
+    s.concentrateTonnes,
+    s.concentrateCuTonnes,
+    s.copperMinedTonnes,
+    s.copperSoldTonnes,
+  ];
+  if (!numericFields.every(isNonNegativeNumber)) {
+    throw new Error('Invalid save: malformed stock or metric fields');
+  }
+  if (
+    !isFiniteInteger(s.plantDownDays) ||
+    s.plantDownDays < 0 ||
+    s.plantDownDays > GAMEPLAY_CONFIG.breakdownDurationDays ||
+    !isFiniteInteger(s.breakdownCount) ||
+    s.breakdownCount < 0
+  ) {
+    throw new Error('Invalid save: malformed plant state');
+  }
+  return s;
+}
+
+function rebuildState(s: Record<string, unknown>): GameState {
+  const base = createInitialState({
+    seed: s.seed as number,
+    tick: s.tick as number,
+    cashUsd: s.cashUsd as number,
+    companyName: s.companyName as string,
+  });
+  return {
+    ...base,
+    endReason: s.endReason as EndReason | null,
+    extractedByColumn: [...(s.extractedByColumn as number[])],
+    blocksExtractedToday: s.blocksExtractedToday as number,
+    oreStockTonnes: s.oreStockTonnes as number,
+    oreStockCuTonnes: s.oreStockCuTonnes as number,
+    concentrateTonnes: s.concentrateTonnes as number,
+    concentrateCuTonnes: s.concentrateCuTonnes as number,
+    copperMinedTonnes: s.copperMinedTonnes as number,
+    copperSoldTonnes: s.copperSoldTonnes as number,
+    plantDownDays: s.plantDownDays as number,
+    breakdownCount: s.breakdownCount as number,
+  };
+}
+
+function migrateV1ToV2(value: Record<string, unknown>): SaveEnvelope {
+  const { seed, tick, state } = value;
+  if (!isLegacyV1State(state)) {
+    throw new Error('Invalid save: malformed game state');
+  }
+  if (!isFiniteInteger(seed) || seed < 0 || !isFiniteInteger(tick) || tick < 0) {
+    throw new Error('Invalid save: malformed envelope metadata');
+  }
+  if (seed !== state.seed) throw new Error('Invalid save: seed does not match state.seed');
+  if (tick !== state.tick) throw new Error('Invalid save: tick does not match state.tick');
+
+  // A v1 save contains no mining progress: keep time and treasury, start with a virgin mine.
+  const migrated = createInitialState({
+    seed: state.seed,
+    tick: state.tick,
+    cashUsd: state.cashUsd,
+    companyName: state.companyName,
+  });
+  return createSave(migrated);
+}
+
 export function createSave(state: GameState): SaveEnvelope {
   return {
     schemaVersion: GAME_CONFIG.schemaVersion,
+    engineVersion: ENGINE_VERSION,
+    geologyVersion: GAMEPLAY_CONFIG.geologyVersion,
     seed: state.seed,
     tick: state.tick,
     state,
@@ -57,58 +182,45 @@ export function parseSave(value: unknown): SaveEnvelope {
     throw new Error('Invalid save: expected an object');
   }
 
-  const { schemaVersion, seed, tick, state } = value;
-
+  const { schemaVersion, seed, tick, state, engineVersion, geologyVersion } = value;
   if (schemaVersion === undefined || schemaVersion === null) {
     throw new Error('Invalid save: missing schemaVersion');
   }
   if (!isFiniteInteger(schemaVersion)) {
     throw new Error('Invalid save: schemaVersion must be a finite integer');
   }
+  if (schemaVersion === 1) {
+    return migrateV1ToV2(value);
+  }
   if (schemaVersion !== GAME_CONFIG.schemaVersion) {
     throw new Error(
       `Unsupported save schema version: ${String(schemaVersion)} (expected ${GAME_CONFIG.schemaVersion})`,
     );
   }
-  if (!isGameState(state)) {
-    throw new Error('Invalid save: malformed game state');
-  }
-  if (state.schemaVersion !== GAME_CONFIG.schemaVersion) {
+
+  const checked = validateStateFields(state);
+  if (checked.schemaVersion !== GAME_CONFIG.schemaVersion) {
     throw new Error(
       `Invalid save: state.schemaVersion does not match supported version ${GAME_CONFIG.schemaVersion}`,
     );
   }
+  if (engineVersion !== ENGINE_VERSION) {
+    throw new Error('Invalid save: unsupported engineVersion');
+  }
+  if (geologyVersion !== GAMEPLAY_CONFIG.geologyVersion) {
+    throw new Error('Invalid save: unsupported geologyVersion');
+  }
   if (!isFiniteInteger(seed) || seed < 0 || !isFiniteInteger(tick) || tick < 0) {
     throw new Error('Invalid save: malformed envelope metadata');
   }
-  if (seed !== state.seed) {
+  if (seed !== checked.seed) {
     throw new Error('Invalid save: seed does not match state.seed');
   }
-  if (tick !== state.tick) {
+  if (tick !== checked.tick) {
     throw new Error('Invalid save: tick does not match state.tick');
   }
 
-  // Rebuild a clean state from validated fields (drops unknown fields).
-  const cleanState = createInitialState({
-    seed: state.seed,
-    cashUsd: state.cashUsd,
-    companyName: state.companyName,
-  });
-  const restored: GameState = {
-    ...cleanState,
-    schemaVersion: GAME_CONFIG.schemaVersion,
-    seed: state.seed,
-    tick: state.tick,
-    cashUsd: state.cashUsd,
-    companyName: state.companyName,
-  };
-
-  return {
-    schemaVersion: GAME_CONFIG.schemaVersion,
-    seed: restored.seed,
-    tick: restored.tick,
-    state: restored,
-  };
+  return createSave(rebuildState(checked));
 }
 
 export function deserializeSave(json: string): SaveEnvelope {
