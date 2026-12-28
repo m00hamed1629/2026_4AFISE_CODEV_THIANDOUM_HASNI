@@ -131,6 +131,9 @@ function validateStateFields(value: unknown): Record<string, unknown> {
   ) {
     throw new Error('Invalid save: malformed plant or safety state');
   }
+  if (typeof s.preventiveMaintenanceEnabled !== 'boolean') {
+    throw new Error('Invalid save: malformed preventiveMaintenanceEnabled');
+  }
   return s;
 }
 
@@ -159,6 +162,7 @@ function rebuildState(s: Record<string, unknown>): GameState {
     breakdownCount: s.breakdownCount as number,
     incidentCount: s.incidentCount as number,
     safetyBudgetLevel: s.safetyBudgetLevel as 0 | 1 | 2,
+    preventiveMaintenanceEnabled: s.preventiveMaintenanceEnabled === true,
   };
 }
 
@@ -236,6 +240,24 @@ function migrateV4ToV5(value: Record<string, unknown>): SaveEnvelope {
     schemaVersion: GAME_CONFIG.schemaVersion,
     incidentCount: 0,
     safetyBudgetLevel: 0,
+    preventiveMaintenanceEnabled: false,
+  });
+  if (seed !== migrated.seed) throw new Error('Invalid save: seed does not match state.seed');
+  if (tick !== migrated.tick) throw new Error('Invalid save: tick does not match state.tick');
+  return createSave(migrated);
+}
+
+function migrateV5ToV6(value: Record<string, unknown>): SaveEnvelope {
+  const { seed, tick, state } = value;
+  if (!isRecord(state)) throw new Error('Invalid save: malformed game state');
+  if (!isFiniteInteger(seed) || seed < 0 || !isFiniteInteger(tick) || tick < 0) {
+    throw new Error('Invalid save: malformed envelope metadata');
+  }
+  // v5 had no preventive maintenance setting; false preserves the previous corrective-only rule.
+  const migrated = rebuildState({
+    ...state,
+    schemaVersion: GAME_CONFIG.schemaVersion,
+    preventiveMaintenanceEnabled: false,
   });
   if (seed !== migrated.seed) throw new Error('Invalid save: seed does not match state.seed');
   if (tick !== migrated.tick) throw new Error('Invalid save: tick does not match state.tick');
@@ -284,6 +306,9 @@ export function parseSave(value: unknown): SaveEnvelope {
   }
   if (schemaVersion === 4) {
     return migrateV4ToV5(value);
+  }
+  if (schemaVersion === 5) {
+    return migrateV5ToV6(value);
   }
   if (schemaVersion !== GAME_CONFIG.schemaVersion) {
     throw new Error(

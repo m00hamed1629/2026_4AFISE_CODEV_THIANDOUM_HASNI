@@ -80,6 +80,10 @@ export const GAMEPLAY_CONFIG = {
   breakdownDurationDays: 2,
   breakdownRepairCostUsd: 300_000,
 
+  /** Preventive maintenance: daily program cost and breakdown probability reduction (provisional). */
+  preventiveMaintenanceCostUsdPerDay: 20_000,
+  preventiveMaintenanceBreakdownReduction: 0.65,
+
   /** Demo score target: net profit vs initial treasury, USD (provisional). */
   profitTargetUsd: 40_000_000,
 

@@ -30,6 +30,7 @@ describe('createInitialState', () => {
       breakdownCount: 0,
       incidentCount: 0,
       safetyBudgetLevel: 0,
+      preventiveMaintenanceEnabled: false,
     });
   });
 

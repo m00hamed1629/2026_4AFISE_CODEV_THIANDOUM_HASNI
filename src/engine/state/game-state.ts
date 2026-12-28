@@ -27,6 +27,7 @@ export interface GameState {
   readonly breakdownCount: number;
   readonly incidentCount: number;
   readonly safetyBudgetLevel: 0 | 1 | 2;
+  readonly preventiveMaintenanceEnabled: boolean;
 }
 
 export interface CreateInitialStateOptions {
@@ -59,6 +60,7 @@ export function createInitialState(options: CreateInitialStateOptions = {}): Gam
     breakdownCount: 0,
     incidentCount: 0,
     safetyBudgetLevel: 0,
+    preventiveMaintenanceEnabled: false,
   };
 }
 

@@ -2,6 +2,7 @@
 import { GAMEPLAY_CONFIG } from '../config/gameplay';
 import { formatGameDate } from '../core/date';
 import { getSurfaceBlock, type BlockClass } from '../domain/deposit';
+import { getBreakdownProbabilityPerDay, getMaintenanceDailyCostUsd } from '../domain/maintenance';
 import { getCopperPriceUsdPerTonne, quoteConcentrateSale, type SaleQuote } from '../domain/market';
 import { computeIncidentProbability, getSafetyBudgetOption } from '../domain/safety';
 import type { GameState } from './game-state';
@@ -45,6 +46,9 @@ export interface OperationsViewModel {
   readonly saleQuote: SaleQuote;
   readonly plantDownDays: number;
   readonly breakdownCount: number;
+  readonly preventiveMaintenanceEnabled: boolean;
+  readonly maintenanceDailyCostUsd: number;
+  readonly breakdownRiskPct: number;
   readonly copperMinedTonnes: number;
   readonly copperSoldTonnes: number;
   readonly wasteTonnes: number;
@@ -162,6 +166,9 @@ export function selectOperations(state: GameState): OperationsViewModel {
     saleQuote: quoteConcentrateSale(state, copperPriceUsdPerTonne),
     plantDownDays: state.plantDownDays,
     breakdownCount: state.breakdownCount,
+    preventiveMaintenanceEnabled: state.preventiveMaintenanceEnabled,
+    maintenanceDailyCostUsd: getMaintenanceDailyCostUsd(state.preventiveMaintenanceEnabled),
+    breakdownRiskPct: getBreakdownProbabilityPerDay(state.preventiveMaintenanceEnabled) * 100,
     copperMinedTonnes: state.copperMinedTonnes,
     copperSoldTonnes: state.copperSoldTonnes,
     wasteTonnes: state.wasteTonnes,
