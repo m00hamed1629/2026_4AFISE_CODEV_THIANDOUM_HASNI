@@ -134,7 +134,12 @@ docker compose up --build   # application sur http://localhost:8080
 - M2-0 (cadrage documentaire) réalisé le 2026-12-08, **en attente de validation humaine**.
 - Tranche verticale jouable 3 h livrée le 2026-12-28 et étendue (cut-off, stériles/résidus,
   réhabilitation, sécurité, score de démonstration à 4 composantes, schéma 5) ; **en attente de
-  validation humaine**, aucun tag ni push. Voir `docs/milestones/M2-tranche-jouable.md`,
+  validation humaine**. Voir `docs/milestones/M2-tranche-jouable.md`,
   `docs/adr/0010-tranche-jouable-3h.md` et `docs/adr/0011-demo-score-four-components.md`.
+- M3 **partiel** : maintenance préventive d'usine livrée (commande `SET_PREVENTIVE_MAINTENANCE`,
+  `20 000 USD/j`, réduction de `65 %` de la probabilité de panne, schéma `6`, `engineVersion = 0.4.0`,
+  migration `v5 → v6`, ADR-0012 ; commit `7290c97`, fusion `dd489d4`). Le reste de M3 (personnel,
+  engins/usure, aléas, sécurité avancée, rendu) n'est pas fait ; voir `docs/milestones/M3.md`.
+  Aucun tag `v0.4` créé.
 - Prochain milestone : **M2-1 (noyau géologique de la cible 64 × 64 × 8) - aucun code avant
   validation de M2-0 et GO explicite** ; la tranche 3 h est autonome et ne préjuge pas de M2+.

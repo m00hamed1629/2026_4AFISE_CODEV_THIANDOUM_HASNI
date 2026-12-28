@@ -22,19 +22,25 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et
     rythme d'extraction (max 4 %/j sans prévention) et coût d'incident 200 000 USD ;
   - score de démonstration non officiel à 4 composantes (ADR-0011) : Économie 35 %, Exploitation
     20 %, Sécurité 25 %, Environnement 20 %, pondérées par l'activité ;
-  - sélecteurs HUD/carte/opérations, carte Canvas cliquable, légende, contrôles cut-off et
-    prévention, panneau d'exploitation, détail du score à 4 composantes et explications, écran de fin ;
-  - 96 tests au total, dont scénarios prudent/naïf/idle et tests de séparation (seed 42 : écart
-    176 ≥ 150 ; seed 7 : écart 98, critère demandé 100 manqué de 2 points, paramètres de score non
-    ajustés).
+  - maintenance préventive d'usine (ADR-0012, M3 partiel) : option binaire
+    `SET_PREVENTIVE_MAINTENANCE` (désactivée par défaut), coût `20 000 USD/j` et réduction de `65 %`
+    de la probabilité de panne (`3 %/j` → `1,05 %/j`), sélecteur et affichage dans l'interface ;
+  - sélecteurs HUD/carte/opérations, carte Canvas cliquable, légende, contrôles cut-off, prévention
+    et maintenance préventive, panneau d'exploitation, détail du score à 4 composantes et
+    explications, écran de fin ;
+  - 96 tests pour la tranche, dont scénarios prudent/naïf/idle et tests de séparation (seed 42 :
+    écart 176 ≥ 150 ; seed 7 : écart 98, critère demandé 100 manqué de 2 points, paramètres de score
+    non ajustés), complétés par les tests de maintenance préventive (6 tests dans
+    `maintenance.spec.ts`, migration v5 → v6 et champ invalide dans `save.spec.ts`).
 
 ### Changed
 
-- Schéma de sauvegarde 5 (`STORAGE_KEY = 'filon.save.v2'` inchangé) : chaîne de migrations non
-  destructives `v1 → v5` (ADR-0008, ADR-0011), `engineVersion = 0.3.0`, `geologyVersion = 1`,
-  campagne 120 jours, trésorerie initiale 8 M USD ; les grandeurs absentes des anciennes
-  sauvegardes sont initialisées par défaut (`0,30 %` pour le cut-off, `0` pour stériles, résidus,
-  incidents et prévention), limite documentée.
+- Schéma de sauvegarde 6 (`STORAGE_KEY = 'filon.save.v2'` inchangé) : chaîne de migrations non
+  destructives `v1 → v6` (ADR-0008, ADR-0011, ADR-0012), `engineVersion = 0.4.0`,
+  `geologyVersion = 1`, campagne 120 jours, trésorerie initiale 8 M USD ; les grandeurs absentes
+  des anciennes sauvegardes sont initialisées par défaut (`0,30 %` pour le cut-off, `0` pour
+  stériles, résidus, incidents et prévention, `false` pour la maintenance préventive en v6),
+  limite documentée.
 - Remplacement du rendu Canvas de debug 48 × 48 (`debug-grid.ts`, supprimé) par `mine-map.ts`.
 
 ### Fixed

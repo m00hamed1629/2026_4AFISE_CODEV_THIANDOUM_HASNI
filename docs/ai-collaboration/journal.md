@@ -585,3 +585,78 @@ minGap)` avec `SEPARATION_CASES = [{ seed: 42, minGap: 150 }, { seed: 7, minGap:
 - **Tests UI automatisés absents** : contrôle manuel uniquement ; le smoke test précédent n'a pas
   été rejoué après l'extension.
 - Aucun tag ni push ; validation humaine attendue.
+
+## Session 09 - 2026-12-28 - M3 partiel : maintenance préventive de l'usine
+
+### Objectif
+
+Implémenter la plus petite partie de M3 compatible avec le jeu actuel, avec tests et sans casser
+les règles existantes : une option de maintenance préventive de l'usine, persistée et jouable.
+Puis documenter cet incrément sans modifier `src/` ni `rapport/`.
+
+### Prompts clés
+
+1. **Implémentation** : « Implémente la plus petite partie de M3 compatible avec le jeu actuel, en
+   20 minutes maximum, avec des tests. Ne casse pas les règles existantes et ne touche pas à
+   `rapport/`. Commit seulement si format:check, lint, test et build passent. Pas de push. »
+2. **Documentation** : « Documente la maintenance préventive déjà fusionnée : `CHANGELOG.md`,
+   `docs/milestones/M3.md` (fait ou non fait), un court ADR-0012,
+   `docs/ai-collaboration/journal.md` et l'état courant dans `AGENTS.md`. Indique que M3 est
+   partiel. Vérifie `npm run format:check`, puis commit "docs: document preventive maintenance". »
+
+### Production de l'IA
+
+- Commit `7290c97 feat: add preventive plant maintenance` sur `feature/m3`, fusionné dans `main` par
+  `dd489d4 merge: add preventive plant maintenance`.
+- Commande `SET_PREVENTIVE_MAINTENANCE` (`enabled: boolean`), erreur `INVALID_MAINTENANCE`.
+- `domain/maintenance.ts` : coût quotidien `20 000 USD/j` si activée, `0` sinon ; probabilité de
+  panne `0,03 × (1 − 0,65)` si activée, `0,03` sinon.
+- `incidentsSystem` : prélèvement du coût quotidien avant la résolution des pannes et le tirage
+  seedé, même sans panne, avec `endIfBankrupt` ; durée d'arrêt (`2 jours`) et réparation
+  (`300 000 USD`) inchangées.
+- État `preventiveMaintenanceEnabled` (`false` par défaut), schéma `6`, `engineVersion = 0.4.0`,
+  migration `v5 → v6` initialisant le champ à `false` ; sélecteur et affichage dans l'UI
+  (`App.vue`, store Pinia, sélecteurs).
+- Tests : `src/tests/unit/maintenance.spec.ts` (6 tests : probabilité et coût, commande valide et
+  invalide, coût quotidien sans panne, évitement d'une panne sur le même tirage seedé, comparaison
+  de deux campagnes de 120 jours, sélecteur et sauvegarde) ; `save.spec.ts` (migration `v5 → v6`,
+  champ invalide) ; mise à jour de l'état initial attendu dans `tick.spec.ts`.
+- Documentation : ADR-0012, `docs/milestones/M3.md` marqué partiel avec fait / non fait,
+  `CHANGELOG.md`, `AGENTS.md` et ce journal.
+
+### Décisions humaines
+
+- Option binaire plutôt que plusieurs niveaux ou un parc d'engins, pour rester dans le plus petit
+  incrément compatible avec le jeu actuel.
+- Option désactivée par défaut afin de préserver les règles et scénarios existants.
+- M3 documenté comme partiel : personnel, engins/usure, aléas, sécurité avancée et rendu restent non
+  faits.
+- Valeurs `20 000 USD/j` et réduction `65 %` traitées comme calibrations provisoires non sourcées.
+- Pas de push.
+
+### Vérifications
+
+- Lors de l'implémentation : `npm run format:check`, `npm run lint`, `npm run test` (16 fichiers,
+  104 tests) et `npm run build` verts.
+- Scénarios existants inchangés avec l'option désactivée : seed 42 prudent `940` / naïf `764`,
+  seed 7 prudent `938` / naïf `840`.
+- Documentation : `npm run format:check` vert avant le commit
+  `docs: document preventive maintenance`.
+
+### Erreurs de l'IA détectées
+
+- Aucune erreur fonctionnelle pendant l'implémentation ; les vérifications demandées étaient
+  vertes. Les fichiers non concernés touchés par les fins de ligne lors du formatage ont été
+  écartés du commit.
+
+### Revue honnête (limites et fragilités)
+
+- **M3 partiel** : la maintenance ne concerne que l'usine agrégée ; pas d'usure, pas d'engins
+  individuels, pas de pièces de rechange, pas d'équipes, pas d'aléas M3, pas de sécurité avancée,
+  pas de rendu d'engins.
+- **Test de campagne** : comparaison préventive vs corrective sur `120 jours`, pas sur 1 an.
+- **Calibration non sourcée** : `20 000 USD/j` et réduction `65 %` sont des valeurs de jeu
+  provisoires.
+- **Tests UI automatisés absents** : le sélecteur et l'affichage sont couverts par le store, les
+  sélecteurs et la sauvegarde, pas par un test de composant.
+- Aucun tag `v0.4` créé ; validation humaine attendue.
