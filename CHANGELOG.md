@@ -28,15 +28,24 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et
   - sélecteurs HUD/carte/opérations, carte Canvas cliquable, légende, contrôles cut-off, prévention
     et maintenance préventive, panneau d'exploitation, détail du score à 4 composantes et
     explications, écran de fin ;
-  - 96 tests pour la tranche, dont scénarios prudent/naïf/idle et tests de séparation (seed 42 :
-    écart 176 ≥ 150 ; seed 7 : écart 98, critère demandé 100 manqué de 2 points, paramètres de score
-    non ajustés), complétés par les tests de maintenance préventive (6 tests dans
-    `maintenance.spec.ts`, migration v5 → v6 et champ invalide dans `save.spec.ts`).
+  - redevance de `3 %` prélevée sur le chiffre d'affaires brut de chaque vente de concentré
+    (`royaltyRate`, `royaltyUsd` dans `SaleQuote`, ligne HUD « Redevance sur ventes » et aide) ;
+  - carte terrain explorable (fosse, usine, bureau, verse, pistes) avec mineur piloté aux flèches
+    et touche Entrée pour extraire ou vendre près de l'usine ;
+  - panneau d'aide repliable « Aide et règles du jeu » (but, contrôles, cut-off, prévention,
+    maintenance, redevance, score) ;
+  - 104 tests pour la tranche et la maintenance préventive (16 fichiers), dont scénarios
+    prudent/naïf/idle et tests de séparation (seed 42 : écart 176 ≥ 150 ; seed 7 : écart 100 après
+    redevance, garde-fou de test `minGap` conservé à 90, paramètres de score non ajustés),
+    maintenance préventive (6 tests dans `maintenance.spec.ts`, migration v5 → v6 et champ invalide
+    dans `save.spec.ts`) et redevance dans `market.spec.ts`.
 
 ### Changed
 
 - Schéma de sauvegarde 6 (`STORAGE_KEY = 'filon.save.v2'` inchangé) : chaîne de migrations non
   destructives `v1 → v6` (ADR-0008, ADR-0011, ADR-0012), `engineVersion = 0.4.0`,
+  prix Cu périodique et vente nette de la redevance de 3 % (scénario seed 7 naïf : 838 au lieu de
+  840, écart prudent − naïf porté à 100) ;
   `geologyVersion = 1`, campagne 120 jours, trésorerie initiale 8 M USD ; les grandeurs absentes
   des anciennes sauvegardes sont initialisées par défaut (`0,30 %` pour le cut-off, `0` pour
   stériles, résidus, incidents et prévention, `false` pour la maintenance préventive en v6),

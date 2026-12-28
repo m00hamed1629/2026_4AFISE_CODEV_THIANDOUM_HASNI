@@ -660,3 +660,54 @@ Puis documenter cet incrément sans modifier `src/` ni `rapport/`.
 - **Tests UI automatisés absents** : le sélecteur et l'affichage sont couverts par le store, les
   sélecteurs et la sauvegarde, pas par un test de composant.
 - Aucun tag `v0.4` créé ; validation humaine attendue.
+
+## Session 10 - 2026-12-28 - Finalisation documentaire de livraison
+
+### Objectif
+
+Aligner la documentation et le rapport sur l'état réel du code après les ajouts de la redevance de
+`3 %` et du panneau d'aide repliable, sans aucune modification dans `src/`.
+
+### Prompts clés
+
+1. **Consigne de clôture** : sur `feature/fin`, 8 minutes maximum, aucun changement dans `src/` ;
+   mettre à jour `README.md`, `CHANGELOG.md`, ce journal, les statuts de `docs/milestones/M4.md` à
+   `M6.md` (fait, partiel, non fait avec preuve dans le code) et l'état courant dans `AGENTS.md`.
+2. **Rapport** : dans `rapport/rapport.html`, ajouter la redevance de `3 %` et le panneau d'aide,
+   indiquer M3, M4 et M5 partiels, conserver le lien vidéo, 3 pages maximum, rien qui ne soit pas
+   dans le code, aucune date.
+3. **Vérification et commit** : vérifier Prettier sur les fichiers modifiés hors `rapport/`, puis
+   commit `docs: finalize delivery`, sans push.
+
+### Production de l'IA
+
+- Constat dans le code : `royaltyRate = 0.03` et `royaltyUsd` dans `src/engine/domain/market.ts`
+  (`proceedsUsd = grossRevenueUsd − treatmentChargeUsd − royaltyUsd`) ; panneau
+  `<details class="help-panel">` dans `src/ui/App.vue` ; carte terrain et mineur clavier dans
+  `src/ui/render/mine-map.ts` et `src/ui/App.vue` ; schéma `6`, `engineVersion = 0.4.0`.
+- Vérification des tests : `npm test` vert, **16 fichiers, 104 tests** ; la redevance fait passer
+  le scénario seed 7 naïf de `840` à `838`, l'écart prudent − naïf à `100` (le garde-fou `minGap`
+  du test reste à `90` et le commentaire historique n'est pas modifié, aucun paramètre de score
+  n'ayant été retouché).
+- Mise à jour de `docs/milestones/M4.md`, `M5.md` et `M6.md` : statuts **partiel**, sections
+  Fait / Non fait / critères avec preuves dans le code, le rapport et la CI.
+- Mise à jour de `README.md`, `CHANGELOG.md`, `AGENTS.md` (état courant) et du rapport HTML/PDF
+  (redevance `3 %`, panneau d'aide, M3/M4/M5 partiels, chiffres seed 7 `838` / écart `100`,
+  version `0.4.0` et schéma `6`, lien vidéo conservé, aucune date).
+
+### Décisions humaines
+
+- Aucun changement dans `src/` ; aucune date dans le rapport ; lien vidéo conservé.
+- Commit unique `docs: finalize delivery` sur `feature/fin`, sans push ni tag.
+
+### Vérifications
+
+- `npm test` : 16 fichiers, 104 tests verts.
+- Prettier vérifié sur les fichiers modifiés hors `rapport/` (exclu par `.prettierignore`).
+
+### Revue honnête (limites et fragilités)
+
+- Les documents antérieurs (`docs/scoring.md` §11, ADR-0011) mentionnent encore l'écart seed 7 de
+  `98` avant redevance ; seuls le rapport et le présent journal signalent l'écart observé de `100`
+  après redevance, le test gardant volontairement `minGap = 90`.
+- M3, M4, M5 et M6 restent partiels ; aucun tag au-delà de `v0.2`.

@@ -132,14 +132,25 @@ docker compose up --build   # application sur http://localhost:8080
 - Milestone : **M1 terminé et validé par l'humain le 2026-12-08**.
 - Dernier tag : `v0.2` (M1 validé).
 - M2-0 (cadrage documentaire) réalisé le 2026-12-08, **en attente de validation humaine**.
-- Tranche verticale jouable 3 h livrée le 2026-12-28 et étendue (cut-off, stériles/résidus,
-  réhabilitation, sécurité, score de démonstration à 4 composantes, schéma 5) ; **en attente de
-  validation humaine**. Voir `docs/milestones/M2-tranche-jouable.md`,
-  `docs/adr/0010-tranche-jouable-3h.md` et `docs/adr/0011-demo-score-four-components.md`.
+- Tranche verticale jouable 3 h livrée et étendue (cut-off, stériles/résidus/réhabilitation,
+  sécurité, score de démonstration à 4 composantes, redevance de `3 %` sur les ventes, carte
+  terrain explorable avec mineur clavier/flèches/Entrée, panneau d'aide repliable, schéma `6`,
+  `engineVersion = 0.4.0`) ; **en attente de validation humaine**. Voir
+  `docs/milestones/M2-tranche-jouable.md`, `docs/adr/0010-tranche-jouable-3h.md` et
+  `docs/adr/0011-demo-score-four-components.md`.
 - M3 **partiel** : maintenance préventive d'usine livrée (commande `SET_PREVENTIVE_MAINTENANCE`,
   `20 000 USD/j`, réduction de `65 %` de la probabilité de panne, schéma `6`, `engineVersion = 0.4.0`,
   migration `v5 → v6`, ADR-0012 ; commit `7290c97`, fusion `dd489d4`). Le reste de M3 (personnel,
   engins/usure, aléas, sécurité avancée, rendu) n'est pas fait ; voir `docs/milestones/M3.md`.
   Aucun tag `v0.4` créé.
+- M4 **partiel** : prix Cu périodique, vente (payabilité, TC, redevance `3 %`), coûts, trésorerie,
+  faillite/120 jours, score de démonstration à 4 composantes ; NPV/AISC, Au, score officiel à
+  5 piliers, plafonds et autres fins de partie non faits ; voir `docs/milestones/M4.md`.
+- M5 **partiel** : carte terrain, contrôles clavier/clic, HUD, sélecteurs, sauvegarde/import,
+  panneau d'aide repliable et écran de fin ; tutoriel, accessibilité, niveaux de difficulté et
+  tests UI automatisés non faits ; voir `docs/milestones/M5.md`.
+- M6 **partiel** : rapport HTML/PDF avec lien vidéo, documentation, 16 fichiers / 104 tests verts,
+  Docker et CI présents ; vérification vidéo/Docker sur machine propre, CI sur `main` et tag `v1.0`
+  non finalisés ; voir `docs/milestones/M6.md`. Aucun tag au-delà de `v0.2`.
 - Prochain milestone : **M2-1 (noyau géologique de la cible 64 × 64 × 8) - aucun code avant
   validation de M2-0 et GO explicite** ; la tranche 3 h est autonome et ne préjuge pas de M2+.
