@@ -28,6 +28,8 @@ describe('createInitialState', () => {
       copperSoldTonnes: 0,
       plantDownDays: 0,
       breakdownCount: 0,
+      incidentCount: 0,
+      safetyBudgetLevel: 0,
     });
   });
 

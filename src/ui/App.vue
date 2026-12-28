@@ -71,6 +71,21 @@ function onSell(): void {
   store.sellConcentrate();
 }
 
+const cutoffOptions: number[] = [];
+for (let v = GAMEPLAY_CONFIG.cutoffMinPct; v <= GAMEPLAY_CONFIG.cutoffMaxPct + 0.001; v += GAMEPLAY_CONFIG.cutoffStepPct) {
+  cutoffOptions.push(Math.round(v * 100) / 100);
+}
+
+function onCutoffChange(event: Event): void {
+  const target = event.target as HTMLSelectElement;
+  store.setCutoff(Number(target.value));
+}
+
+function onSafetyChange(event: Event): void {
+  const target = event.target as HTMLSelectElement;
+  store.setSafetyBudget(Number(target.value) as 0 | 1 | 2);
+}
+
 function onSave(): void {
   store.saveLocal();
 }
@@ -181,6 +196,24 @@ function onReset(): void {
         <button class="btn" type="button" @click="onAdvance">+7 jours</button>
         <button class="btn accent" type="button" @click="onSell">Vendre concentré</button>
       </div>
+      <div class="control-group cutoff-group">
+        <label class="cutoff-label" for="cutoff-select">Seuil de coupure</label>
+        <select id="cutoff-select" class="btn" :value="store.hud.cutoffGradePct" @change="onCutoffChange">
+          <option v-for="value in cutoffOptions" :key="value" :value="value">
+            {{ value.toFixed(2) }} % Cu
+          </option>
+        </select>
+        <span class="muted cutoff-help">Minerai si teneur &ge; seuil ; sinon stérile. Les blocs déjà extraits ne changent pas.</span>
+      </div>
+      <div class="control-group cutoff-group">
+        <label class="cutoff-label" for="safety-select">Prévention sécurité</label>
+        <select id="safety-select" class="btn" :value="store.state.safetyBudgetLevel" @change="onSafetyChange">
+          <option :value="0">Aucune (0 USD/j)</option>
+          <option :value="1">Standard (15 000 USD/j, -40 % risque)</option>
+          <option :value="2">Renforcée (35 000 USD/j, -70 % risque)</option>
+        </select>
+        <span class="muted cutoff-help">Risque d'incident proportionnel aux blocs extraits du jour (max 4 %/j sans prévention, 200 000 USD/incident).</span>
+      </div>
       <div class="control-group">
         <button class="btn" type="button" @click="onSave">Sauvegarder</button>
         <button class="btn" type="button" @click="onLoad">Charger</button>
@@ -265,6 +298,10 @@ function onReset(): void {
               · {{ store.operations.breakdownCount }}
               {{ store.operations.breakdownCount > 1 ? 'pannes' : 'panne' }}
             </dd>
+          </div>
+          <div>
+            <dt>Sécurité</dt>
+            <dd>{{ store.operations.incidentCount }} incident(s) — risque du jour {{ store.operations.incidentRiskPct.toFixed(1) }} % — prévention {{ store.operations.safetyDailyCostUsd.toLocaleString('fr-FR') }} USD/j</dd>
           </div>
           <div>
             <dt>Cu extrait / vendu</dt>
@@ -511,6 +548,19 @@ h1 {
   align-items: center;
   gap: 0.35rem;
 }
+.legend-note,
+.cutoff-help {
+  margin: 0.5rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+.cutoff-group {
+  flex-wrap: wrap;
+}
+.cutoff-label {
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
 .swatch {
   width: 12px;
   height: 12px;
@@ -596,5 +646,8 @@ h1 {
   }
 }
 </style>
+
+
+
 
 

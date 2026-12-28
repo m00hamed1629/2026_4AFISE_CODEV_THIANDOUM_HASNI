@@ -124,9 +124,12 @@ function validateStateFields(value: unknown): Record<string, unknown> {
     s.plantDownDays < 0 ||
     s.plantDownDays > GAMEPLAY_CONFIG.breakdownDurationDays ||
     !isFiniteInteger(s.breakdownCount) ||
-    s.breakdownCount < 0
+    s.breakdownCount < 0 ||
+    !isFiniteInteger(s.incidentCount) ||
+    s.incidentCount < 0 ||
+    (s.safetyBudgetLevel !== 0 && s.safetyBudgetLevel !== 1 && s.safetyBudgetLevel !== 2)
   ) {
-    throw new Error('Invalid save: malformed plant state');
+    throw new Error('Invalid save: malformed plant or safety state');
   }
   return s;
 }
@@ -154,6 +157,8 @@ function rebuildState(s: Record<string, unknown>): GameState {
     copperSoldTonnes: s.copperSoldTonnes as number,
     plantDownDays: s.plantDownDays as number,
     breakdownCount: s.breakdownCount as number,
+    incidentCount: s.incidentCount as number,
+    safetyBudgetLevel: s.safetyBudgetLevel as 0 | 1 | 2,
   };
 }
 
@@ -191,6 +196,8 @@ function migrateV2ToV3(value: Record<string, unknown>): SaveEnvelope {
     cutoffGradePct: GAMEPLAY_CONFIG.defaultCutoffGradePct,
     wasteTonnes: 0,
     tailingsTonnes: 0,
+    incidentCount: 0,
+    safetyBudgetLevel: 0,
   });
   if (seed !== migrated.seed) throw new Error('Invalid save: seed does not match state.seed');
   if (tick !== migrated.tick) throw new Error('Invalid save: tick does not match state.tick');
@@ -203,12 +210,32 @@ function migrateV3ToV4(value: Record<string, unknown>): SaveEnvelope {
   if (!isFiniteInteger(seed) || seed < 0 || !isFiniteInteger(tick) || tick < 0) {
     throw new Error('Invalid save: malformed envelope metadata');
   }
-  // v3 had no waste/tailings history; zero is documented as a conservative default.
+  // v3 had no waste/tailings/safety history; zero is documented as a conservative default.
   const migrated = rebuildState({
     ...state,
     schemaVersion: GAME_CONFIG.schemaVersion,
     wasteTonnes: 0,
     tailingsTonnes: 0,
+    incidentCount: 0,
+    safetyBudgetLevel: 0,
+  });
+  if (seed !== migrated.seed) throw new Error('Invalid save: seed does not match state.seed');
+  if (tick !== migrated.tick) throw new Error('Invalid save: tick does not match state.tick');
+  return createSave(migrated);
+}
+
+function migrateV4ToV5(value: Record<string, unknown>): SaveEnvelope {
+  const { seed, tick, state } = value;
+  if (!isRecord(state)) throw new Error('Invalid save: malformed game state');
+  if (!isFiniteInteger(seed) || seed < 0 || !isFiniteInteger(tick) || tick < 0) {
+    throw new Error('Invalid save: malformed envelope metadata');
+  }
+  // v4 had no safety fields; zero/default is documented as no recorded incidents.
+  const migrated = rebuildState({
+    ...state,
+    schemaVersion: GAME_CONFIG.schemaVersion,
+    incidentCount: 0,
+    safetyBudgetLevel: 0,
   });
   if (seed !== migrated.seed) throw new Error('Invalid save: seed does not match state.seed');
   if (tick !== migrated.tick) throw new Error('Invalid save: tick does not match state.tick');
@@ -254,6 +281,9 @@ export function parseSave(value: unknown): SaveEnvelope {
   }
   if (schemaVersion === 3) {
     return migrateV3ToV4(value);
+  }
+  if (schemaVersion === 4) {
+    return migrateV4ToV5(value);
   }
   if (schemaVersion !== GAME_CONFIG.schemaVersion) {
     throw new Error(

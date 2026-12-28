@@ -9,7 +9,8 @@ export type Command =
   | { readonly type: 'ADVANCE_DAYS'; readonly days: number }
   | { readonly type: 'EXTRACT_BLOCK'; readonly x: number; readonly y: number }
   | { readonly type: 'SELL_CONCENTRATE' }
-  | { readonly type: 'SET_CUTOFF'; readonly cutoffGradePct: number };
+  | { readonly type: 'SET_CUTOFF'; readonly cutoffGradePct: number }
+  | { readonly type: 'SET_SAFETY_BUDGET'; readonly level: 0 | 1 | 2 };
 
 export type CommandErrorCode =
   | 'INVALID_COMMAND'
@@ -20,7 +21,8 @@ export type CommandErrorCode =
   | 'COLUMN_EXHAUSTED'
   | 'EXTRACTION_LIMIT_REACHED'
   | 'NO_CONCENTRATE'
-  | 'INVALID_CUTOFF';
+  | 'INVALID_CUTOFF'
+  | 'INVALID_SAFETY_BUDGET';
 
 export interface CommandSuccess {
   readonly ok: true;
@@ -134,6 +136,13 @@ function applySetCutoff(state: GameState, cutoffGradePct: number): CommandResult
   return { ok: true, state: { ...state, cutoffGradePct } };
 }
 
+function applySetSafetyBudget(state: GameState, level: number): CommandResult {
+  if (level !== 0 && level !== 1 && level !== 2) {
+    return fail(state, 'INVALID_SAFETY_BUDGET', 'Safety budget level must be 0, 1, or 2');
+  }
+  return { ok: true, state: { ...state, safetyBudgetLevel: level } };
+}
+
 export function applyCommand(state: GameState, command: Command): CommandResult {
   if (state.endReason !== null) {
     return fail(state, 'GAME_OVER', 'The game has ended');
@@ -148,6 +157,8 @@ export function applyCommand(state: GameState, command: Command): CommandResult 
       return applySellConcentrate(state);
     case 'SET_CUTOFF':
       return applySetCutoff(state, command.cutoffGradePct);
+    case 'SET_SAFETY_BUDGET':
+      return applySetSafetyBudget(state, command.level);
     default:
       return fail(
         state,

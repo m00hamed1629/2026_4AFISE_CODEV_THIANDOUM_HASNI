@@ -25,6 +25,8 @@ export interface GameState {
   readonly copperSoldTonnes: number;
   readonly plantDownDays: number;
   readonly breakdownCount: number;
+  readonly incidentCount: number;
+  readonly safetyBudgetLevel: 0 | 1 | 2;
 }
 
 export interface CreateInitialStateOptions {
@@ -55,6 +57,8 @@ export function createInitialState(options: CreateInitialStateOptions = {}): Gam
     copperSoldTonnes: 0,
     plantDownDays: 0,
     breakdownCount: 0,
+    incidentCount: 0,
+    safetyBudgetLevel: 0,
   };
 }
 

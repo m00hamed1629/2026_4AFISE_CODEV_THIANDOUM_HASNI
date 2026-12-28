@@ -23,6 +23,7 @@ const ERROR_MESSAGES: Record<CommandErrorCode, string> = {
   EXTRACTION_LIMIT_REACHED: `Limite d’extraction atteinte (${GAMEPLAY_CONFIG.maxBlocksExtractedPerDay} blocs/jour).`,
   NO_CONCENTRATE: 'Aucun concentré disponible à la vente.',
   INVALID_CUTOFF: 'Seuil de coupure invalide (0,10 a 0,60 %, pas de 0,05 %).',
+  INVALID_SAFETY_BUDGET: 'Niveau de prévention invalide.',
 };
 
 export const useGameStore = defineStore('game', () => {
@@ -75,6 +76,10 @@ export const useGameStore = defineStore('game', () => {
 
   function setCutoff(cutoffGradePct: number): CommandResult {
     return commitResult(applyCommand(state.value, { type: 'SET_CUTOFF', cutoffGradePct }));
+  }
+
+  function setSafetyBudget(level: 0 | 1 | 2): CommandResult {
+    return commitResult(applyCommand(state.value, { type: 'SET_SAFETY_BUDGET', level }));
   }
 
   function setSpeed(next: SimSpeed): void {
@@ -161,6 +166,7 @@ export const useGameStore = defineStore('game', () => {
     extractBlock,
     sellConcentrate,
     setCutoff,
+    setSafetyBudget,
     saveLocal,
     loadLocal,
     exportJson,

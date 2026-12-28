@@ -54,6 +54,18 @@ export const GAMEPLAY_CONFIG = {
   /** Closure provision, USD/t of waste rock accumulated (provisional game value). */
   rehabilitationCostUsdPerTonneWaste: 4,
 
+  /** Safety: base incident probability at full extraction pace, per day (provisional). */
+  incidentBaseProbabilityPerDay: 0.04,
+  /** Incident direct cost, USD (provisional game value). */
+  incidentCostUsd: 200_000,
+  /** Prevention levels: daily USD cost and risk reduction factor (provisional). */
+  safetyBudgetNoneCostUsdPerDay: 0,
+  safetyBudgetNoneReduction: 0,
+  safetyBudgetStandardCostUsdPerDay: 15_000,
+  safetyBudgetStandardReduction: 0.4,
+  safetyBudgetReinforcedCostUsdPerDay: 35_000,
+  safetyBudgetReinforcedReduction: 0.7,
+
   /** Monthly copper price, USD/t and relative variation (game calibration). */
   copperPriceBaseUsdPerTonne: 9_000,
   copperPriceVariation: 0.2,

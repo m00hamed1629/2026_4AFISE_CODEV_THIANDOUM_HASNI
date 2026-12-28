@@ -204,3 +204,31 @@ describe('save', () => {
     expect(() => parseSave({ ...save, state: { ...save.state, cutoffGradePct: 0.05 } })).toThrow(/cutoffGradePct/i);
     expect(() => parseSave({ ...save, state: { ...save.state, cutoffGradePct: '0.3' } })).toThrow(/cutoffGradePct/i);
   });
+
+  it('migrates a legacy v4 save by defaulting safety fields', () => {
+    const base = {
+      ...createInitialState({ seed: 11, tick: 6, cashUsd: 4_000_000, companyName: 'V4 Mine' }),
+      schemaVersion: 4,
+    } as const;
+    const v4State = { ...base };
+    delete (v4State as Record<string, unknown>).incidentCount;
+    delete (v4State as Record<string, unknown>).safetyBudgetLevel;
+    const loaded = parseSave({
+      schemaVersion: 4,
+      engineVersion: '0.4.0',
+      geologyVersion: GAMEPLAY_CONFIG.geologyVersion,
+      seed: 11,
+      tick: 6,
+      state: v4State,
+    });
+    expect(loaded.schemaVersion).toBe(GAME_CONFIG.schemaVersion);
+    expect(loaded.state.incidentCount).toBe(0);
+    expect(loaded.state.safetyBudgetLevel).toBe(0);
+    expect(loaded.state.tick).toBe(6);
+  });
+
+  it('rejects malformed safety fields', () => {
+    const save = createSave(createInitialState({ seed: 5 }));
+    expect(() => parseSave({ ...save, state: { ...save.state, incidentCount: -1 } })).toThrow(/safety/i);
+    expect(() => parseSave({ ...save, state: { ...save.state, safetyBudgetLevel: 3 } })).toThrow(/safety/i);
+  });

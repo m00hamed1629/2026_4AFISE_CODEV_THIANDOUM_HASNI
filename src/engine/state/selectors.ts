@@ -3,6 +3,7 @@ import { GAMEPLAY_CONFIG } from '../config/gameplay';
 import { formatGameDate } from '../core/date';
 import { getSurfaceBlock, type BlockClass } from '../domain/deposit';
 import { getCopperPriceUsdPerTonne, quoteConcentrateSale, type SaleQuote } from '../domain/market';
+import { computeIncidentProbability, getSafetyBudgetOption } from '../domain/safety';
 import type { GameState } from './game-state';
 
 export interface HudViewModel {
@@ -46,6 +47,12 @@ export interface OperationsViewModel {
   readonly breakdownCount: number;
   readonly copperMinedTonnes: number;
   readonly copperSoldTonnes: number;
+  readonly wasteTonnes: number;
+  readonly tailingsTonnes: number;
+  readonly incidentCount: number;
+  readonly safetyBudgetLevel: 0 | 1 | 2;
+  readonly safetyDailyCostUsd: number;
+  readonly incidentRiskPct: number;
 }
 
 const hudCache = new WeakMap<GameState, HudViewModel>();
@@ -151,6 +158,13 @@ export function selectOperations(state: GameState): OperationsViewModel {
     breakdownCount: state.breakdownCount,
     copperMinedTonnes: state.copperMinedTonnes,
     copperSoldTonnes: state.copperSoldTonnes,
+    wasteTonnes: state.wasteTonnes,
+    tailingsTonnes: state.tailingsTonnes,
+    incidentCount: state.incidentCount,
+    safetyBudgetLevel: state.safetyBudgetLevel,
+    safetyDailyCostUsd: getSafetyBudgetOption(state.safetyBudgetLevel).dailyCostUsd,
+    incidentRiskPct:
+      computeIncidentProbability(state.blocksExtractedToday, state.safetyBudgetLevel) * 100,
   };
   operationsCache.set(state, ops);
   return ops;
