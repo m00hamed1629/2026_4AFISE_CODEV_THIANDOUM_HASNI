@@ -132,7 +132,9 @@ docker compose up --build   # application sur http://localhost:8080
 - Milestone : **M1 terminé et validé par l'humain le 2026-12-08**.
 - Dernier tag : `v0.2` (M1 validé).
 - M2-0 (cadrage documentaire) réalisé le 2026-12-08, **en attente de validation humaine**.
-- Tranche verticale jouable 3 h livrée le 2026-12-28 (`docs/milestones/M2-tranche-jouable.md`,
-  `docs/adr/0010-tranche-jouable-3h.md`), **en attente de validation humaine** ; aucun tag ni push.
+- Tranche verticale jouable 3 h livrée le 2026-12-28 et étendue (cut-off, stériles/résidus,
+  réhabilitation, sécurité, score de démonstration à 4 composantes, schéma 5) ; **en attente de
+  validation humaine**, aucun tag ni push. Voir `docs/milestones/M2-tranche-jouable.md`,
+  `docs/adr/0010-tranche-jouable-3h.md` et `docs/adr/0011-demo-score-four-components.md`.
 - Prochain milestone : **M2-1 (noyau géologique de la cible 64 × 64 × 8) - aucun code avant
   validation de M2-0 et GO explicite** ; la tranche 3 h est autonome et ne préjuge pas de M2+.

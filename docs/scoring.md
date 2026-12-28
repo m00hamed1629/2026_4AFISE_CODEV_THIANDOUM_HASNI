@@ -176,10 +176,10 @@ scénarios.
 
 ## 11. Score de démonstration - tranche 3 h (non officiel)
 
-La tranche jouable de décembre 2026 (ADR-0010) n'implémente **pas** le score à 5 piliers ci-dessus :
-aucun KPI Safety, Env, Prod détaillé ou Legacy n'est simulé. Elle utilise un **score de
-démonstration distinct**, affiché comme tel dans l'interface, et calculé par
-`src/engine/domain/scoring.ts` :
+La tranche jouable de décembre 2026 (ADR-0010, amendée par l'ADR-0011) n'implémente **pas** le
+score à 5 piliers ci-dessus : aucun KPI complet Safety, Env, Prod ou Legacy du score officiel n'est
+simulé. Elle utilise un **score de démonstration distinct**, affiché comme tel dans l'interface, et
+calculé par `src/engine/domain/scoring.ts` :
 
 ```text
 blocs_extraits  = somme(extractedByColumn)
@@ -207,12 +207,20 @@ entre 0 et 1.
 - `stériles` = blocs extraits sous le seuil de coupure courant (10 000 t/bloc) ; `résidus_usine` =
   `minerai_traité − concentré_produit` (t). Le coût de réhabilitation est une charge financière
   déduite du résultat net final **sans faillite rétroactive** ; il n'est pas le KPI Environnement.
-- En cas de charge de sauvegarde antérieure à la v5, les grandeurs absentes (`wasteTonnes`,
-  `tailingsTonnes`, `incidentCount`) sont initialisées à `0` : l'historique n'étant pas
-  reconstituable, cette migration est une **limite documentée** (voir `docs/domain-model.md`).
+- **Sauvegarde** : schéma `5`. La chaîne de migrations non destructives `v1 → v2 → v3 → v4 → v5`
+  est conservée : `cutoffGradePct` reçoit le défaut `0,30 %` (v3), puis `wasteTonnes`,
+  `tailingsTonnes`, `incidentCount` et `safetyBudgetLevel` sont initialisés à `0` (v4/v5). En cas de
+  charge antérieure, l'historique n'étant pas reconstituable, cette initialisation à `0` est une
+  **limite documentée** (voir `docs/domain-model.md` §14).
 - Le score dépend uniquement de KPI mesurés : aucune commande n'achète de points.
 - Tests associés : `src/tests/unit/scoring.spec.ts`, `src/tests/unit/closure.spec.ts`,
   `src/tests/unit/safety.spec.ts` et `src/tests/scenarios/playable-scenario.spec.ts`
   (séparation prudent/naïf sur les seeds 42 et 7, et vérification qu'un seuil à `0,10 %` sans
   sélection ne maximise pas le score Environnement).
+- **Séparation prudent/naïf mesurée** sur 120 jours (scores bruts des scénarios, aucun paramètre
+  ajusté) : seed 42 `940` contre `764`, soit un écart de `176 ≥ 150` ; seed 7 `938` contre `840`,
+  soit un écart de `98`. Le critère demandé pour la seed 7 était `≥ 100` : il est **manqué de
+  2 points**. Les paramètres de score n'ont pas été modifiés pour le corriger. Le test de scénario
+  vérifie un plancher explicite de `150` (seed 42) et `90` (seed 7) et journalise l'écart mesuré ;
+  cet écart est documenté dans le journal (`docs/ai-collaboration/journal.md`, session 08).
 - **Le score officiel du projet reste la formule à 5 piliers des sections 1 à 10.**

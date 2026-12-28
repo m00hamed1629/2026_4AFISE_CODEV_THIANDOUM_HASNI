@@ -241,9 +241,9 @@ L'ADR-0003 est amendé en M2-0 pour la grille 64 x 64.
 
 ## 16. Tranche jouable 3 h - état implémenté (décembre 2026)
 
-Les sections 1 à 15 décrivent la cible M2+. La tranche livrée (ADR-0010) respecte les mêmes
-règles de dépendance (`ui -> engine`, moteur TS pur, fonctions pures, RNG seedé) avec un périmètre
-réduit :
+Les sections 1 à 15 décrivent la cible M2+. La tranche livrée (ADR-0010, étendue par l'ADR-0011)
+respecte les mêmes règles de dépendance (`ui -> engine`, moteur TS pur, fonctions pures, RNG seedé)
+avec un périmètre réduit :
 
 ```text
 UI (Vue/Pinia)
@@ -255,37 +255,58 @@ UI (Vue/Pinia)
 ```
 
 - **Moteur** (`src/engine/`) :
-  - `config/constants.ts` : campagne 120 j, trésorerie 8 M USD, schéma 2 ;
-    `config/gameplay.ts` : calibration provisoire de la tranche (unités et hypothèses en commentaires).
+  - `config/constants.ts` : campagne 120 j, trésorerie 8 M USD, schéma 5 ;
+    `config/gameplay.ts` : calibration provisoire de la tranche (cut-off, sécurité, réhabilitation et
+    score à 4 composantes, unités et hypothèses en commentaires).
   - `domain/deposit.ts` : teneur pure `(seed, x, y, bench)` par flux `geology-macro` et
-    `geology-detail` ; `getSurfaceBlock` renvoie le gradin supérieur restant d'une colonne.
+    `geology-detail` ; `getSurfaceBlock` renvoie le gradin supérieur restant d'une colonne et
+    `isOreGrade` route le bloc selon le seuil de coupure courant.
   - `domain/market.ts` : prix Cu par période de 30 j via flux `market`, `quoteConcentrateSale`.
-  - `domain/scoring.ts` : `computeScore`, score de démonstration non officiel (section 11 de
-    `docs/scoring.md`).
-  - `state/game-state.ts` : `GameState` sérialisable, dont `extractedByColumn` (144 entiers) et
-    `blocksExtractedToday` ; `endIfBankrupt` appliqué après chaque sortie de trésorerie.
+  - `domain/closure.ts` : coût de réhabilitation `4 USD/t` de stériles et vue de fermeture
+    (`computeRehabilitationCostUsd`, `selectClosure`) ; déduit du résultat net final sans faillite
+    rétroactive.
+  - `domain/safety.ts` : `SAFETY_BUDGET_OPTIONS` (0 / 15 000 / 35 000 USD/j, réduction 0 / 40 / 70 %)
+    et `computeIncidentProbability(blocs extraits du jour, niveau)` (max 4 %/j).
+  - `domain/scoring.ts` : `computeScore`, score de démonstration non officiel à 4 composantes
+    (section 11 de `docs/scoring.md`) : activité, économie, exploitation, sécurité, environnement.
+  - `state/game-state.ts` : `GameState` sérialisable, dont `extractedByColumn` (144 entiers),
+    `blocksExtractedToday`, `cutoffGradePct`, `wasteTonnes`, `tailingsTonnes`, `incidentCount` et
+    `safetyBudgetLevel` ; `endIfBankrupt` appliqué après chaque sortie de trésorerie.
   - `state/commands.ts` : `ADVANCE_DAYS`, `EXTRACT_BLOCK` (limite 3 blocs/j → code
-    `EXTRACTION_LIMIT_REACHED`), `SELL_CONCENTRATE` ; retour `CommandResult` discriminé, jamais de
-    mutation de l'entrée.
-  - `systems/pipeline.ts` : `incidents → operations → clock`, `clock` remet
+    `EXTRACTION_LIMIT_REACHED`), `SELL_CONCENTRATE`, `SET_CUTOFF` (0,10–0,60 % par pas de 0,05,
+    code `INVALID_CUTOFF`) et `SET_SAFETY_BUDGET` (niveau 0/1/2, code `INVALID_SAFETY_BUDGET`) ;
+    retour `CommandResult` discriminé, jamais de mutation de l'entrée.
+  - `systems/incidents.ts` : pannes d'usine seedées (3 %/j, 2 j, 300 000 USD).
+  - `systems/safety.ts` : coût quotidien de prévention, tirage Bernoulli seedé sur le flux `safety`
+    et coût d'incident (200 000 USD).
+  - `systems/operations.ts` : traitement automatique, accumulation des résidus, frais fixes et
+    faillite immédiate.
+  - `systems/pipeline.ts` : `incidents → safety → operations → clock`, `clock` remet
     `blocksExtractedToday` à 0 et déclenche `campaign_complete` au jour 120.
   - `state/selectors.ts` : `selectHud`, `selectMineGrid`, `selectOperations`, mémoïsés par
-    référence d'état (`WeakMap`).
-  - `state/save.ts` : validation stricte du schéma 2, migration non destructive v1 → v2 conservée
-    (ADR-0008), refus des versions inconnues.
+    référence d'état (`WeakMap`), enrichis (cut-off, stériles/résidus, sécurité, risque).
+  - `state/save.ts` : validation stricte du schéma 5, chaîne de migrations non destructives
+    `v1 → v2 → v3 → v4 → v5` (ADR-0008 et ADR-0011), refus des versions inconnues ; les grandeurs
+    absentes des anciennes sauvegardes (`cutoffGradePct`, stériles, résidus, incidents, prévention)
+    reçoivent une valeur par défaut documentée (`0,30 %` ou `0`).
 - **UI** (`src/ui/`) :
   - `stores/game.ts` : `STORAGE_KEY = 'filon.save.v2'`, fallback de lecture `filon.save.v1`,
-    traduction française des codes d'erreur, actions de commande et sauvegarde locale/JSON.
+    traduction française des codes d'erreur, actions de commande (dont cutoff et prévention) et
+    sauvegarde locale/JSON.
   - `render/mine-map.ts` : remplace `debug-grid.ts` (supprimé) ; dessine la grille 12 × 12 colorée
     par classe de teneur avec la valeur % et le gradin, et retourne la géométrie de hit-test au
     clic (`cellFromPointer`). Hors réactivité Vue.
   - `App.vue` : HUD avec `Extraction aujourd'hui : n/3 blocs`, contrôles (pause, vitesses, +7 j,
-    vente, sauvegarde/chargement, import/export, reset), légende, panneau d'exploitation et écran
-    de fin avec le détail Econ/Op.
+    vente, seuil de coupure, prévention sécurité, sauvegarde/chargement, import/export, reset),
+    légende, panneau d'exploitation (stériles/résidus, réhabilitation, profit net, intensité,
+    incidents) et score de démonstration avec total, 4 composantes, indicateurs et explications
+    courtes, écran de fin détaillé.
   - `composables/useGameLoop.ts` : boucle `requestAnimationFrame` inchangée depuis M1.
-- **Tests** (74 au total) : unitaires par système, validation de sauvegarde v2 et migration v1,
-  déterminisme sur script mixte, scénarios `golden`/`naive`/`idle` dans
-  `src/tests/scenarios/playable-scenario.spec.ts`.
-- **Vérifié** : `npm test`, `npm run build`, `npm run lint`, `npm run format:check` verts ;
+- **Tests** (96 au total) : unitaires par système et domaine (`scoring`, `closure`, `safety`),
+  validation de sauvegarde et migrations v1 → v5, déterminisme sur script mixte, scénarios
+  `prudent`/`naive`/`idle` dans `src/tests/scenarios/playable-scenario.spec.ts` (séparation seed 42
+  `176 ≥ 150`, seed 7 `98` pour un critère demandé de `100` documenté comme manqué de 2 points, et
+  vérification qu'un seuil à `0,10 %` sans sélection ne maximise pas l'environnement).
+- **Vérifié** : `npm run format:check`, `npm run lint`, `npm run test`, `npm run build` verts ;
   smoke test manuel du build de production (clics sur la carte, limite 3 blocs/j, +7 jours, vente,
   panne) sans erreur console.

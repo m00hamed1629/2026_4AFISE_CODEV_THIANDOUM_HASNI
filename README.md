@@ -4,11 +4,13 @@
 > Projet universitaire ENSIM 4A FISE - binôme.
 
 **Statut : M1 terminé et validé (`v0.2`), M2-0 en attente de validation humaine, et tranche verticale
-jouable 3 h livrée le 2026-12-28 (en attente de validation, sans tag).** On peut jouer une partie
-complète de 120 jours : carte 12 × 12 colorée par teneur Cu, extraction au clic limitée à
-3 blocs/jour, traitement, vente, pannes, fin de partie et score de démonstration. Les écarts
-assumés par rapport à la cible M2+ sont documentés dans
-[`docs/adr/0010-tranche-jouable-3h.md`](docs/adr/0010-tranche-jouable-3h.md).
+jouable 3 h livrée le 2026-12-28 puis étendue (cut-off, stériles/résidus/réhabilitation, sécurité,
+score de démonstration à 4 composantes), en attente de validation, sans tag.** On peut jouer une
+partie complète de 120 jours : carte 12 × 12 colorée par teneur Cu, extraction au clic limitée à
+3 blocs/jour, seuil de coupure réglable, traitement, vente, pannes, prévention sécurité, fin de
+partie et score de démonstration à 4 composantes. Les écarts assumés par rapport à la cible M2+
+sont documentés dans [`docs/adr/0010-tranche-jouable-3h.md`](docs/adr/0010-tranche-jouable-3h.md)
+et [`docs/adr/0011-demo-score-four-components.md`](docs/adr/0011-demo-score-four-components.md).
 
 ## Le jeu
 

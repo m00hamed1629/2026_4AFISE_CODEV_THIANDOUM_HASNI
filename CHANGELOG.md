@@ -8,21 +8,33 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et
 
 ### Added
 
-- Tranche jouable 3 h (ADR-0010, `docs/milestones/M2-tranche-jouable.md`) :
+- Tranche jouable 3 h (ADR-0010, étendue par l'ADR-0011, `docs/milestones/M2-tranche-jouable.md`) :
   - gisement déterministe 12 × 12 × 3 coloré par teneur Cu et gradin supérieur visible ;
   - commandes `EXTRACT_BLOCK` (limite 3 blocs/jour, code `EXTRACTION_LIMIT_REACHED`),
-    `SELL_CONCENTRATE` et `ADVANCE_DAYS` ;
+    `SELL_CONCENTRATE`, `ADVANCE_DAYS`, `SET_CUTOFF` et `SET_SAFETY_BUDGET` ;
   - transport/extraction forfaitaires, stock unique, usine 20 000 t/j, prix Cu périodique,
     pannes seedées, frais fixes, fin à 120 jours ou faillite immédiate ;
-  - score de démonstration non officiel (Econ 70 % sur objectif 40 M USD, Op 30 %) ;
-  - sélecteurs HUD/carte/opérations, carte Canvas cliquable, légende, écran de fin ;
-  - 29 tests nouveaux/adaptés (74 au total), dont scénarios `golden`/`naive`/`idle`.
+  - seuil de coupure jouable de 0,10 à 0,60 % Cu par pas de 0,05 % (défaut 0,30 %), routant
+    minerai/stérile sans reclasser les blocs déjà extraits ;
+  - comptage des stériles et résidus d'usine, coût de réhabilitation 4 USD/t de stériles déduit du
+    résultat net final sans faillite rétroactive ;
+  - prévention sécurité 0/1/2 (0, 15 000, 35 000 USD/j), risque d'incident seedé proportionnel au
+    rythme d'extraction (max 4 %/j sans prévention) et coût d'incident 200 000 USD ;
+  - score de démonstration non officiel à 4 composantes (ADR-0011) : Économie 35 %, Exploitation
+    20 %, Sécurité 25 %, Environnement 20 %, pondérées par l'activité ;
+  - sélecteurs HUD/carte/opérations, carte Canvas cliquable, légende, contrôles cut-off et
+    prévention, panneau d'exploitation, détail du score à 4 composantes et explications, écran de fin ;
+  - 96 tests au total, dont scénarios prudent/naïf/idle et tests de séparation (seed 42 : écart
+    176 ≥ 150 ; seed 7 : écart 98, critère demandé 100 manqué de 2 points, paramètres de score non
+    ajustés).
 
 ### Changed
 
-- Schéma de sauvegarde 2 (`STORAGE_KEY = 'filon.save.v2'`) : migration non destructive v1 → v2
-  conservée (ADR-0008), `engineVersion = 0.3.0`, `geologyVersion = 1`, campagne 120 jours,
-  trésorerie initiale 8 M USD.
+- Schéma de sauvegarde 5 (`STORAGE_KEY = 'filon.save.v2'` inchangé) : chaîne de migrations non
+  destructives `v1 → v5` (ADR-0008, ADR-0011), `engineVersion = 0.3.0`, `geologyVersion = 1`,
+  campagne 120 jours, trésorerie initiale 8 M USD ; les grandeurs absentes des anciennes
+  sauvegardes sont initialisées par défaut (`0,30 %` pour le cut-off, `0` pour stériles, résidus,
+  incidents et prévention), limite documentée.
 - Remplacement du rendu Canvas de debug 48 × 48 (`debug-grid.ts`, supprimé) par `mine-map.ts`.
 
 ### Fixed
