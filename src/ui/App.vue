@@ -415,6 +415,10 @@ function onReset(): void {
             <dd>{{ formatCash(store.operations.saleQuote.proceedsUsd) }}</dd>
           </div>
           <div>
+            <dt>Redevance sur ventes ({{ Math.round(GAMEPLAY_CONFIG.royaltyRate * 100) }} %)</dt>
+            <dd>{{ formatCash(store.operations.saleQuote.royaltyUsd) }}</dd>
+          </div>
+          <div>
             <dt>Usine</dt>
             <dd>
               {{

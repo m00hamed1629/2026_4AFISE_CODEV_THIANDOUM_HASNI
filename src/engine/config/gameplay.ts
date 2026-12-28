@@ -74,6 +74,8 @@ export const GAMEPLAY_CONFIG = {
   /** Concentrate sales terms (simplified, game calibration). */
   copperPayability: 0.965,
   treatmentChargeUsdPerTonneConcentrate: 100,
+  /** Royalty on gross sales revenue (provisional game calibration, to source). */
+  royaltyRate: 0.03,
 
   /** Plant breakdown: Bernoulli probability/day, days down, repair USD. */
   breakdownProbabilityPerDay: 0.03,

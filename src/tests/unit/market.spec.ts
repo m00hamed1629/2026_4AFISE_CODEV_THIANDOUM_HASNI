@@ -18,7 +18,7 @@ describe('market', () => {
     expect(getCopperPriceUsdPerTonne(43, 0)).not.toBe(price);
   });
 
-  it('quotes the net proceeds using payability and treatment charge', () => {
+  it('quotes the net proceeds using payability, treatment charge and royalty', () => {
     const c = GAMEPLAY_CONFIG;
     const price = 10_000;
     const state = {
@@ -31,7 +31,10 @@ describe('market', () => {
     expect(quote.payableCuTonnes).toBe(25 * c.copperPayability);
     expect(quote.grossRevenueUsd).toBe(25 * c.copperPayability * price);
     expect(quote.treatmentChargeUsd).toBe(100 * c.treatmentChargeUsdPerTonneConcentrate);
-    expect(quote.proceedsUsd).toBe(quote.grossRevenueUsd - quote.treatmentChargeUsd);
+    expect(quote.royaltyUsd).toBe(quote.grossRevenueUsd * c.royaltyRate);
+    expect(quote.proceedsUsd).toBe(
+      quote.grossRevenueUsd - quote.treatmentChargeUsd - quote.royaltyUsd,
+    );
   });
 
   it('sells the whole concentrate stock and updates cash and sold copper', () => {

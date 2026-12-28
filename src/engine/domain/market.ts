@@ -13,6 +13,7 @@ export interface SaleQuote {
   readonly payableCuTonnes: number;
   readonly grossRevenueUsd: number;
   readonly treatmentChargeUsd: number;
+  readonly royaltyUsd: number;
   readonly proceedsUsd: number;
 }
 
@@ -34,6 +35,7 @@ export function quoteConcentrateSale(
   const payableCuTonnes = state.concentrateCuTonnes * c.copperPayability;
   const grossRevenueUsd = payableCuTonnes * copperPriceUsdPerTonne;
   const treatmentChargeUsd = state.concentrateTonnes * c.treatmentChargeUsdPerTonneConcentrate;
+  const royaltyUsd = grossRevenueUsd * c.royaltyRate;
   return {
     copperPriceUsdPerTonne,
     concentrateTonnes: state.concentrateTonnes,
@@ -41,6 +43,7 @@ export function quoteConcentrateSale(
     payableCuTonnes,
     grossRevenueUsd,
     treatmentChargeUsd,
-    proceedsUsd: grossRevenueUsd - treatmentChargeUsd,
+    royaltyUsd,
+    proceedsUsd: grossRevenueUsd - treatmentChargeUsd - royaltyUsd,
   };
 }
