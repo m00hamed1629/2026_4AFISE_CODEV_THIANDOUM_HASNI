@@ -104,7 +104,13 @@ export function selectMineGrid(state: GameState): MineGridViewModel {
   let extractedBlocks = 0;
   for (let y = 0; y < size; y += 1) {
     for (let x = 0; x < size; x += 1) {
-      const surface = getSurfaceBlock(state.seed, state.extractedByColumn, x, y, state.cutoffGradePct);
+      const surface = getSurfaceBlock(
+        state.seed,
+        state.extractedByColumn,
+        x,
+        y,
+        state.cutoffGradePct,
+      );
       if (surface === null) {
         cells.push({
           x,

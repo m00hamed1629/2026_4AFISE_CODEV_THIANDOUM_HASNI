@@ -72,7 +72,11 @@ function onSell(): void {
 }
 
 const cutoffOptions: number[] = [];
-for (let v = GAMEPLAY_CONFIG.cutoffMinPct; v <= GAMEPLAY_CONFIG.cutoffMaxPct + 0.001; v += GAMEPLAY_CONFIG.cutoffStepPct) {
+for (
+  let v = GAMEPLAY_CONFIG.cutoffMinPct;
+  v <= GAMEPLAY_CONFIG.cutoffMaxPct + 0.001;
+  v += GAMEPLAY_CONFIG.cutoffStepPct
+) {
   cutoffOptions.push(Math.round(v * 100) / 100);
 }
 
@@ -198,21 +202,37 @@ function onReset(): void {
       </div>
       <div class="control-group cutoff-group">
         <label class="cutoff-label" for="cutoff-select">Seuil de coupure</label>
-        <select id="cutoff-select" class="btn" :value="store.hud.cutoffGradePct" @change="onCutoffChange">
+        <select
+          id="cutoff-select"
+          class="btn"
+          :value="store.hud.cutoffGradePct"
+          @change="onCutoffChange"
+        >
           <option v-for="value in cutoffOptions" :key="value" :value="value">
             {{ value.toFixed(2) }} % Cu
           </option>
         </select>
-        <span class="muted cutoff-help">Minerai si teneur &ge; seuil ; sinon stérile. Les blocs déjà extraits ne changent pas.</span>
+        <span class="muted cutoff-help"
+          >Minerai si teneur &ge; seuil ; sinon stérile. Les blocs déjà extraits ne changent
+          pas.</span
+        >
       </div>
       <div class="control-group cutoff-group">
         <label class="cutoff-label" for="safety-select">Prévention sécurité</label>
-        <select id="safety-select" class="btn" :value="store.state.safetyBudgetLevel" @change="onSafetyChange">
+        <select
+          id="safety-select"
+          class="btn"
+          :value="store.state.safetyBudgetLevel"
+          @change="onSafetyChange"
+        >
           <option :value="0">Aucune (0 USD/j)</option>
           <option :value="1">Standard (15 000 USD/j, -40 % risque)</option>
           <option :value="2">Renforcée (35 000 USD/j, -70 % risque)</option>
         </select>
-        <span class="muted cutoff-help">Risque d'incident proportionnel aux blocs extraits du jour (max 4 %/j sans prévention, 200 000 USD/incident).</span>
+        <span class="muted cutoff-help"
+          >Risque d'incident proportionnel aux blocs extraits du jour (max 4 %/j sans prévention,
+          200 000 USD/incident).</span
+        >
       </div>
       <div class="control-group">
         <button class="btn" type="button" @click="onSave">Sauvegarder</button>
@@ -249,14 +269,31 @@ function onReset(): void {
             @click="onCanvasClick"
           />
         </div>
-                <div class="legend" aria-label="Légende des teneurs en cuivre">
-          <span><i class="swatch waste" /> Stérile &lt; {{ GAMEPLAY_CONFIG.oreCutoffGradePct.toFixed(2) }} %</span>
-          <span><i class="swatch low" /> {{ GAMEPLAY_CONFIG.oreCutoffGradePct.toFixed(2) }}–{{ GAMEPLAY_CONFIG.gradeLowUpperPct.toFixed(2) }} %</span>
-          <span><i class="swatch medium" /> {{ GAMEPLAY_CONFIG.gradeLowUpperPct.toFixed(2) }}–{{ GAMEPLAY_CONFIG.gradeMediumUpperPct.toFixed(2) }} %</span>
-          <span><i class="swatch high" /> ≥ {{ GAMEPLAY_CONFIG.gradeMediumUpperPct.toFixed(2) }} %</span>
+        <div class="legend" aria-label="Légende des teneurs en cuivre">
+          <span
+            ><i class="swatch waste" /> Stérile &lt;
+            {{ GAMEPLAY_CONFIG.oreCutoffGradePct.toFixed(2) }} %</span
+          >
+          <span
+            ><i class="swatch low" /> {{ GAMEPLAY_CONFIG.oreCutoffGradePct.toFixed(2) }}–{{
+              GAMEPLAY_CONFIG.gradeLowUpperPct.toFixed(2)
+            }}
+            %</span
+          >
+          <span
+            ><i class="swatch medium" /> {{ GAMEPLAY_CONFIG.gradeLowUpperPct.toFixed(2) }}–{{
+              GAMEPLAY_CONFIG.gradeMediumUpperPct.toFixed(2)
+            }}
+            %</span
+          >
+          <span
+            ><i class="swatch high" /> ≥
+            {{ GAMEPLAY_CONFIG.gradeMediumUpperPct.toFixed(2) }} %</span
+          >
         </div>
         <p class="muted legend-note">
-          Couleurs = classes géologiques fixes. Texte pâle = envoyé à l'usine (teneur ≥ seuil {{ store.hud.cutoffGradePct.toFixed(2) }} %) ; texte foncé = stérile.
+          Couleurs = classes géologiques fixes. Texte pâle = envoyé à l'usine (teneur ≥ seuil
+          {{ store.hud.cutoffGradePct.toFixed(2) }} %) ; texte foncé = stérile.
         </p>
       </section>
 
@@ -301,7 +338,11 @@ function onReset(): void {
           </div>
           <div>
             <dt>Sécurité</dt>
-            <dd>{{ store.operations.incidentCount }} incident(s) — risque du jour {{ store.operations.incidentRiskPct.toFixed(1) }} % — prévention {{ store.operations.safetyDailyCostUsd.toLocaleString('fr-FR') }} USD/j</dd>
+            <dd>
+              {{ store.operations.incidentCount }} incident(s) — risque du jour
+              {{ store.operations.incidentRiskPct.toFixed(1) }} % — prévention
+              {{ store.operations.safetyDailyCostUsd.toLocaleString('fr-FR') }} USD/j
+            </dd>
           </div>
           <div>
             <dt>Cu extrait / vendu</dt>
@@ -312,7 +353,10 @@ function onReset(): void {
           </div>
           <div>
             <dt>Stériles / résidus</dt>
-            <dd>{{ formatTonnes(store.state.wasteTonnes) }} / {{ formatTonnes(store.state.tailingsTonnes) }} t</dd>
+            <dd>
+              {{ formatTonnes(store.state.wasteTonnes) }} /
+              {{ formatTonnes(store.state.tailingsTonnes) }} t
+            </dd>
           </div>
           <div>
             <dt>Coût de réhabilitation</dt>
@@ -323,18 +367,36 @@ function onReset(): void {
             <dd>{{ formatCash(store.score.netResultUsd) }}</dd>
           </div>
           <div>
-            <dt>Score démo (Econ / Op)</dt>
+            <dt>Intensité déchets / Cu vendu</dt>
+            <dd>{{ store.score.envIntensityTonnesPerTonneCu.toFixed(0) }} t/t</dd>
+          </div>
+          <div>
+            <dt>Incidents / 100 blocs</dt>
+            <dd>{{ store.score.incidentRatePer100Blocks.toFixed(2) }}</dd>
+          </div>
+          <div>
+            <dt>Score démo (/1000)</dt>
             <dd>
-              {{ store.score.score }} ({{ Math.round(store.score.econ * 100) }} % /
-              {{ Math.round(store.score.operational * 100) }} %)
+              <strong>{{ store.score.score }}</strong> — Économie
+              {{ Math.round(store.score.economy * 100) }} % · Exploitation
+              {{ Math.round(store.score.exploitation * 100) }} % · Sécurité
+              {{ Math.round(store.score.safety * 100) }} % · Environnement
+              {{ Math.round(store.score.environment * 100) }} %
             </dd>
           </div>
         </dl>
         <p class="note">
           Chaque bloc fait {{ formatTonnes(GAMEPLAY_CONFIG.blockTonnes) }} t. L'usine traite jusqu'à
           {{ formatTonnes(GAMEPLAY_CONFIG.plantCapacityTonnesPerDay) }} t/j ; la vente est manuelle.
-          Score de démonstration non officiel (objectif Econ :
-          {{ formatCash(GAMEPLAY_CONFIG.profitTargetUsd) }} de profit).
+          Score de démonstration non officiel (valeurs de calibration provisoires, non sourcées) :
+          Économie 35 % (profit net après réhabilitation / objectif
+          {{ formatCash(GAMEPLAY_CONFIG.profitTargetUsd) }}) · Exploitation 20 % (Cu vendu / Cu
+          extrait, pondéré par l'activité) · Sécurité 25 % (incidents pour 100 blocs extraits,
+          pondéré par l'activité) · Environnement 20 % ((stériles + résidus d'usine) / t de Cu vendu
+          : plein score à ≤ {{ GAMEPLAY_CONFIG.envIntensityFullTonnesPerTonneCu }} t/t, nul à ≥
+          {{ GAMEPLAY_CONFIG.envIntensityZeroTonnesPerTonneCu }} t/t, pondéré par l'activité). La
+          réhabilitation ({{ formatCash(GAMEPLAY_CONFIG.rehabilitationCostUsdPerTonneWaste) }}/t de
+          stériles) est déduite du résultat net final sans faillite rétroactive.
         </p>
       </section>
     </main>
@@ -352,9 +414,11 @@ function onReset(): void {
         Score de démonstration : <strong>{{ store.score.score }}/1000</strong>
       </p>
       <p class="muted">
-        Économie {{ Math.round(store.score.econ * 100) }} % · Opérationnel
-        {{ Math.round(store.score.operational * 100) }} % · Profit
-        {{ formatCash(store.score.profitUsd) }} · {{ store.operations.breakdownCount }}
+        Économie {{ Math.round(store.score.economy * 100) }} % · Exploitation
+        {{ Math.round(store.score.exploitation * 100) }} % · Sécurité
+        {{ Math.round(store.score.safety * 100) }} % · Environnement
+        {{ Math.round(store.score.environment * 100) }} % · Résultat net
+        {{ formatCash(store.score.netResultUsd) }} · {{ store.operations.breakdownCount }}
         {{ store.operations.breakdownCount > 1 ? 'pannes' : 'panne' }}
       </p>
       <button class="btn primary" type="button" @click="onReset">Nouvelle partie</button>
@@ -646,8 +710,3 @@ h1 {
   }
 }
 </style>
-
-
-
-
-

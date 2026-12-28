@@ -182,16 +182,37 @@ démonstration distinct**, affiché comme tel dans l'interface, et calculé par
 `src/engine/domain/scoring.ts` :
 
 ```text
-profit      = trésorerie_finale − 8 000 000 USD
-Econ        = 0 si faillite, sinon clamp01(profit / 40 000 000 USD)
-Op          = 0 si Cu_extrait = 0, sinon clamp01(Cu_vendu / Cu_extrait)
-Score_démo  = arrondi(1000 × (0,70 × Econ + 0,30 × Op))
+blocs_extraits  = somme(extractedByColumn)
+activité        = clamp01(blocs_extraits / 60)
+réhabilitation  = 4 USD × stériles_accumulés (t)
+résultat_net    = trésorerie_finale − réhabilitation − 8 000 000 USD
+
+Économie        = 0 si faillite, sinon clamp01(résultat_net / 40 000 000 USD)
+Exploitation    = activité × (0 si Cu_extrait = 0, sinon clamp01(Cu_vendu / Cu_extrait))
+Sécurité        = activité × (1 − ramp(incidents × 100 / blocs_extraits ; 0 ; 2))
+intensité       = (stériles + résidus_usine) / Cu_vendu      [t/t]
+Environnement   = 0 si Cu_vendu = 0, sinon activité × (1 − ramp(intensité ; 150 ; 400))
+Score_démo      = arrondi(1000 × (0,35 × Économie + 0,20 × Exploitation
+                                   + 0,25 × Sécurité + 0,20 × Environnement))
 ```
 
-- Objectif de calibration `40 000 000 USD` de profit (non sourcé, fixé avant les scénarios et
-  **non ajusté** pour les faire passer).
+où `ramp(x ; a ; b) = 0` si `x <= a`, `1` si `x >= b`, `(x − a)/(b − a)` sinon ; `clamp01` borne
+entre 0 et 1.
+
+- **Toutes les valeurs ci-dessus sont des calibrations de jeu provisoires, non sourcées** :
+  objectif `40 000 000 USD`, coût de réhabilitation `4 USD/t de stériles`, référence d'activité
+  `60 blocs`, seuils environnement `150 t/t` (score plein) et `400 t/t` (score nul), seuils sécurité
+  `0` à `2 incidents / 100 blocs`, pondérations `35 / 20 / 25 / 20 %`. Elles ont été fixées avant
+  les scénarios et **non ajustées** pour les faire passer.
+- `stériles` = blocs extraits sous le seuil de coupure courant (10 000 t/bloc) ; `résidus_usine` =
+  `minerai_traité − concentré_produit` (t). Le coût de réhabilitation est une charge financière
+  déduite du résultat net final **sans faillite rétroactive** ; il n'est pas le KPI Environnement.
+- En cas de charge de sauvegarde antérieure à la v5, les grandeurs absentes (`wasteTonnes`,
+  `tailingsTonnes`, `incidentCount`) sont initialisées à `0` : l'historique n'étant pas
+  reconstituable, cette migration est une **limite documentée** (voir `docs/domain-model.md`).
 - Le score dépend uniquement de KPI mesurés : aucune commande n'achète de points.
-- `Econ` est mis à zéro en cas de faillite ; `Op` récompense la vente effective du cuivre extrait
-  (pénalise la surproduction qui reste en stock).
-- Tests associés : `src/tests/unit/scoring.spec.ts` et `src/tests/scenarios/playable-scenario.spec.ts`.
+- Tests associés : `src/tests/unit/scoring.spec.ts`, `src/tests/unit/closure.spec.ts`,
+  `src/tests/unit/safety.spec.ts` et `src/tests/scenarios/playable-scenario.spec.ts`
+  (séparation prudent/naïf sur les seeds 42 et 7, et vérification qu'un seuil à `0,10 %` sans
+  sélection ne maximise pas le score Environnement).
 - **Le score officiel du projet reste la formule à 5 piliers des sections 1 à 10.**

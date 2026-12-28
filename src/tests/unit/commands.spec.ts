@@ -171,20 +171,30 @@ describe('SET_CUTOFF', () => {
   it('routes the same block differently when cutoff changes', () => {
     const seed = 42;
     // find a block whose grade is between 0.20 and 0.40 for a clear comparison
-    let x = 0;
-    let y = 0;
+    let foundX = 0;
+    let foundY = 0;
     let grade = 0;
-    outer: for (y = 0; y < GAMEPLAY_CONFIG.gridSize; y += 1) {
-      for (x = 0; x < GAMEPLAY_CONFIG.gridSize; x += 1) {
+    outer: for (let y = 0; y < GAMEPLAY_CONFIG.gridSize; y += 1) {
+      for (let x = 0; x < GAMEPLAY_CONFIG.gridSize; x += 1) {
         grade = getBlockGradePct(seed, x, y, 0);
-        if (grade >= 0.2 && grade < 0.4) break outer;
+        if (grade >= 0.2 && grade < 0.4) {
+          foundX = x;
+          foundY = y;
+          break outer;
+        }
       }
     }
     expect(grade).toBeGreaterThanOrEqual(0.2);
     expect(grade).toBeLessThan(0.4);
 
-    const low = applyCommand({ ...createInitialState({ seed }), cutoffGradePct: 0.2 }, { type: 'EXTRACT_BLOCK', x, y });
-    const high = applyCommand({ ...createInitialState({ seed }), cutoffGradePct: 0.4 }, { type: 'EXTRACT_BLOCK', x, y });
+    const low = applyCommand(
+      { ...createInitialState({ seed }), cutoffGradePct: 0.2 },
+      { type: 'EXTRACT_BLOCK', x: foundX, y: foundY },
+    );
+    const high = applyCommand(
+      { ...createInitialState({ seed }), cutoffGradePct: 0.4 },
+      { type: 'EXTRACT_BLOCK', x: foundX, y: foundY },
+    );
     expect(low.ok && high.ok).toBe(true);
     if (!low.ok || !high.ok) return;
     expect(low.state.oreStockTonnes).toBe(GAMEPLAY_CONFIG.blockTonnes);

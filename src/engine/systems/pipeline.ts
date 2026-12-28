@@ -16,7 +16,12 @@ const clockSystem: System = (state: GameState): GameState => {
   };
 };
 
-export const PIPELINE: readonly System[] = [incidentsSystem, safetySystem, operationsSystem, clockSystem];
+export const PIPELINE: readonly System[] = [
+  incidentsSystem,
+  safetySystem,
+  operationsSystem,
+  clockSystem,
+];
 
 export function runPipeline(state: GameState, context: TickContext): GameState {
   return PIPELINE.reduce((current, system) => system(current, context), state);

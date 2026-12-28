@@ -14,7 +14,10 @@ export const safetySystem: System = (state: GameState, context): GameState => {
     cashUsd: state.cashUsd - option.dailyCostUsd,
   };
 
-  const probability = computeIncidentProbability(state.blocksExtractedToday, state.safetyBudgetLevel);
+  const probability = computeIncidentProbability(
+    state.blocksExtractedToday,
+    state.safetyBudgetLevel,
+  );
   if (probability > 0 && rng(context.seed, 'safety', context.tick, 0) < probability) {
     next = {
       ...next,

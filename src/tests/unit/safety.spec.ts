@@ -53,7 +53,10 @@ describe('safety', () => {
   });
 
   it('accepts SET_SAFETY_BUDGET command', () => {
-    const result = applyCommand(createInitialState({ seed: 1 }), { type: 'SET_SAFETY_BUDGET', level: 2 });
+    const result = applyCommand(createInitialState({ seed: 1 }), {
+      type: 'SET_SAFETY_BUDGET',
+      level: 2,
+    });
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.state.safetyBudgetLevel).toBe(2);
   });

@@ -82,6 +82,21 @@ export const GAMEPLAY_CONFIG = {
 
   /** Demo score target: net profit vs initial treasury, USD (provisional). */
   profitTargetUsd: 40_000_000,
-  econWeight: 0.7,
-  operationalWeight: 0.3,
+
+  /** Demo score: weights of the four measured components (provisional). */
+  econWeight: 0.35,
+  exploitationWeight: 0.2,
+  safetyWeight: 0.25,
+  environmentWeight: 0.2,
+
+  /** Demo score: blocks extracted for full activity factor (provisional). */
+  activityReferenceBlocks: 60,
+
+  /** Demo score: environment intensity, (waste + tailings) t per t Cu sold (provisional). */
+  envIntensityFullTonnesPerTonneCu: 150,
+  envIntensityZeroTonnesPerTonneCu: 400,
+
+  /** Demo score: safety incidents per 100 extracted blocks (provisional). */
+  safetyIncidentRateFullPer100Blocks: 0,
+  safetyIncidentRateZeroPer100Blocks: 2,
 } as const;

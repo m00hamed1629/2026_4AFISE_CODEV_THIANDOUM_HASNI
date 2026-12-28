@@ -8,7 +8,9 @@ import { createInitialState } from '../../engine/state/game-state';
 describe('closure / rehabilitation', () => {
   it('computes rehabilitation cost from accumulated waste', () => {
     expect(computeRehabilitationCostUsd(0)).toBe(0);
-    expect(computeRehabilitationCostUsd(30_000)).toBe(30_000 * GAMEPLAY_CONFIG.rehabilitationCostUsdPerTonneWaste);
+    expect(computeRehabilitationCostUsd(30_000)).toBe(
+      30_000 * GAMEPLAY_CONFIG.rehabilitationCostUsdPerTonneWaste,
+    );
   });
 
   it('deducts rehabilitation from net result but does not trigger retroactive bankruptcy', () => {
@@ -36,7 +38,7 @@ describe('closure / rehabilitation', () => {
       copperSoldTonnes: 10,
     };
     const score = computeScore(state);
-    expect(score.econ).toBe(0);
+    expect(score.economy).toBe(0);
     expect(score.netResultUsd).toBeLessThan(0);
   });
 });

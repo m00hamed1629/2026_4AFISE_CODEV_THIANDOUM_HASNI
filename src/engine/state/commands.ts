@@ -126,7 +126,12 @@ function isOnCutoffStep(value: number): boolean {
 
 function applySetCutoff(state: GameState, cutoffGradePct: number): CommandResult {
   const c = GAMEPLAY_CONFIG;
-  if (!Number.isFinite(cutoffGradePct) || cutoffGradePct < c.cutoffMinPct || cutoffGradePct > c.cutoffMaxPct || !isOnCutoffStep(cutoffGradePct)) {
+  if (
+    !Number.isFinite(cutoffGradePct) ||
+    cutoffGradePct < c.cutoffMinPct ||
+    cutoffGradePct > c.cutoffMaxPct ||
+    !isOnCutoffStep(cutoffGradePct)
+  ) {
     return fail(
       state,
       'INVALID_CUTOFF',
