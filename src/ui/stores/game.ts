@@ -2,7 +2,8 @@
 import { computed, shallowRef } from 'vue';
 
 import { GAME_CONFIG, type SimSpeed } from '@/engine/config/constants';
-import { applyCommand, type CommandResult } from '@/engine/state/commands';
+import { GAMEPLAY_CONFIG } from '@/engine/config/gameplay';
+import { applyCommand, type CommandErrorCode, type CommandResult } from '@/engine/state/commands';
 import { createInitialState, type GameState } from '@/engine/state/game-state';
 import { createSave, deserializeSave, saveToJson } from '@/engine/state/save';
 import { selectHud, selectMineGrid, selectOperations } from '@/engine/state/selectors';
@@ -11,6 +12,17 @@ import { applyTick, createTickContext } from '@/engine/sim/tick';
 
 export const STORAGE_KEY = 'filon.save.v2';
 export const LEGACY_STORAGE_KEY = 'filon.save.v1';
+
+const ERROR_MESSAGES: Record<CommandErrorCode, string> = {
+  INVALID_COMMAND: 'Commande invalide.',
+  INVALID_DAYS: `Le nombre de jours doit être compris entre 1 et ${GAME_CONFIG.maxAdvanceDays}.`,
+  UNKNOWN_COMMAND: 'Commande inconnue.',
+  GAME_OVER: 'La partie est terminée.',
+  INVALID_COORDINATES: 'Coordonnées de bloc invalides.',
+  COLUMN_EXHAUSTED: 'Tous les gradins de cette colonne ont été extraits.',
+  EXTRACTION_LIMIT_REACHED: `Limite d’extraction atteinte (${GAMEPLAY_CONFIG.maxBlocksExtractedPerDay} blocs/jour).`,
+  NO_CONCENTRATE: 'Aucun concentré disponible à la vente.',
+};
 
 export const useGameStore = defineStore('game', () => {
   const state = shallowRef<GameState>(createInitialState());
@@ -33,7 +45,7 @@ export const useGameStore = defineStore('game', () => {
       lastError.value = null;
       if (result.state.endReason !== null) paused.value = true;
     } else {
-      lastError.value = result.error;
+      lastError.value = ERROR_MESSAGES[result.code];
     }
     return result;
   }

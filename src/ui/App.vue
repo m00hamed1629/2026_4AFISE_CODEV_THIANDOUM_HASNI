@@ -275,7 +275,8 @@ function onReset(): void {
                   ? `En panne (${store.operations.plantDownDays} j restants)`
                   : 'En service'
               }}
-              · {{ store.operations.breakdownCount }} pannes
+              · {{ store.operations.breakdownCount }}
+              {{ store.operations.breakdownCount > 1 ? 'pannes' : 'panne' }}
             </dd>
           </div>
           <div>
@@ -321,7 +322,8 @@ function onReset(): void {
       <p class="muted">
         Économie {{ Math.round(store.score.econ * 100) }} % · Opérationnel
         {{ Math.round(store.score.operational * 100) }} % · Profit
-        {{ formatCash(store.score.profitUsd) }} · {{ store.operations.breakdownCount }} pannes
+        {{ formatCash(store.score.profitUsd) }} · {{ store.operations.breakdownCount }}
+        {{ store.operations.breakdownCount > 1 ? 'pannes' : 'panne' }}
       </p>
       <button class="btn primary" type="button" @click="onReset">Nouvelle partie</button>
     </section>
