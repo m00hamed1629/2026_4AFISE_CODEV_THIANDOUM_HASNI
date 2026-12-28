@@ -11,7 +11,9 @@ describe('market', () => {
     const price = getCopperPriceUsdPerTonne(42, 0);
     expect(getCopperPriceUsdPerTonne(42, 0)).toBe(price);
     expect(getCopperPriceUsdPerTonne(42, c.marketPeriodDays - 1)).toBe(price);
-    expect(price).toBeGreaterThanOrEqual(c.copperPriceBaseUsdPerTonne * (1 - c.copperPriceVariation));
+    expect(price).toBeGreaterThanOrEqual(
+      c.copperPriceBaseUsdPerTonne * (1 - c.copperPriceVariation),
+    );
     expect(price).toBeLessThanOrEqual(c.copperPriceBaseUsdPerTonne * (1 + c.copperPriceVariation));
     expect(getCopperPriceUsdPerTonne(43, 0)).not.toBe(price);
   });

@@ -21,17 +21,12 @@ function clamp01(value: number): number {
 export function computeScore(state: GameState): ScoreBreakdown {
   const bankrupt = state.endReason === 'bankrupt';
   const profitUsd = state.cashUsd - GAME_CONFIG.initialCashUsd;
-  const econ = bankrupt
-    ? 0
-    : clamp01(profitUsd / GAMEPLAY_CONFIG.profitTargetUsd);
+  const econ = bankrupt ? 0 : clamp01(profitUsd / GAMEPLAY_CONFIG.profitTargetUsd);
   const operational =
-    state.copperMinedTonnes > 0
-      ? clamp01(state.copperSoldTonnes / state.copperMinedTonnes)
-      : 0;
+    state.copperMinedTonnes > 0 ? clamp01(state.copperSoldTonnes / state.copperMinedTonnes) : 0;
 
   const score = Math.round(
-    1000 *
-      (GAMEPLAY_CONFIG.econWeight * econ + GAMEPLAY_CONFIG.operationalWeight * operational),
+    1000 * (GAMEPLAY_CONFIG.econWeight * econ + GAMEPLAY_CONFIG.operationalWeight * operational),
   );
 
   return { score, econ, operational, profitUsd, bankrupt };

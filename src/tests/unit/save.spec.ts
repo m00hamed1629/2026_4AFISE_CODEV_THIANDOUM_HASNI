@@ -94,12 +94,14 @@ describe('save', () => {
     expect(loaded.tick).toBe(3);
     expect(loaded.seed).toBe(42);
     expect(loaded.schemaVersion).toBe(GAME_CONFIG.schemaVersion);
-    expect(loaded.state).toEqual(createInitialState({
-      seed: 42,
-      tick: 3,
-      cashUsd: 50_000_000,
-      companyName: 'Legacy Mine',
-    }));
+    expect(loaded.state).toEqual(
+      createInitialState({
+        seed: 42,
+        tick: 3,
+        cashUsd: 50_000_000,
+        companyName: 'Legacy Mine',
+      }),
+    );
     expect(saveToJson(loaded)).toBe(serializeSave(loaded));
   });
 
@@ -156,18 +158,18 @@ describe('save', () => {
     const save = createSave(createInitialState({ seed: 5 }));
     const cellCount = GAMEPLAY_CONFIG.gridSize * GAMEPLAY_CONFIG.gridSize;
 
-    expect(() =>
-      parseSave({ ...save, state: { ...save.state, extractedByColumn: [0] } }),
-    ).toThrow(/extractedByColumn/i);
+    expect(() => parseSave({ ...save, state: { ...save.state, extractedByColumn: [0] } })).toThrow(
+      /extractedByColumn/i,
+    );
     expect(() =>
       parseSave({
         ...save,
         state: { ...save.state, extractedByColumn: Array(cellCount).fill(9) },
       }),
     ).toThrow(/extractedByColumn/i);
-    expect(() =>
-      parseSave({ ...save, state: { ...save.state, blocksExtractedToday: 4 } }),
-    ).toThrow(/blocksExtractedToday/i);
+    expect(() => parseSave({ ...save, state: { ...save.state, blocksExtractedToday: 4 } })).toThrow(
+      /blocksExtractedToday/i,
+    );
   });
 
   it('includes current schema, engine and geology versions', () => {

@@ -15,15 +15,15 @@ traçabilité ni les tests.
 
 Une **tranche verticale autonome** est livrée dans le même dépôt, sans modifier les ADR M2+ :
 
-| Élément | Tranche 3 h | Cible M2+ conservée | Justification |
-| --- | --- | --- | --- |
-| Grille | 12 × 12 × 3 | 64 × 64 × 8 (ADR-0003/0009) | lisibilité au clic, rendu et save légers |
-| Géologie | RNG direct zone 2 × 2 + détail | SGS + krigeage (ADR-0007) | pas de géostatistique en 3 h |
-| Transport | coût forfaitaire 4 USD/t | Dijkstra sur rampe (ADR-0009) | pas de flotte ni de routage |
-| Extraction | 3 blocs/j max, remis à zéro par tick | séquence pente + rampe | contrainte de rythme simple et testable |
-| Durée | 120 jours | 2 190 jours (~6 ans) | boucle complète jouable en session courte |
-| Score | démo 2 composantes, 70/30 | 5 piliers (ADR-0006) | aucun KPI Safety/Env/Legacy simulé |
-| Sauvegarde | schéma 2 avec migration v1 → v2 | ADR-0008 | compatibilité avec `v0.2.0` conservée |
+| Élément    | Tranche 3 h                          | Cible M2+ conservée           | Justification                             |
+| ---------- | ------------------------------------ | ----------------------------- | ----------------------------------------- |
+| Grille     | 12 × 12 × 3                          | 64 × 64 × 8 (ADR-0003/0009)   | lisibilité au clic, rendu et save légers  |
+| Géologie   | RNG direct zone 2 × 2 + détail       | SGS + krigeage (ADR-0007)     | pas de géostatistique en 3 h              |
+| Transport  | coût forfaitaire 4 USD/t             | Dijkstra sur rampe (ADR-0009) | pas de flotte ni de routage               |
+| Extraction | 3 blocs/j max, remis à zéro par tick | séquence pente + rampe        | contrainte de rythme simple et testable   |
+| Durée      | 120 jours                            | 2 190 jours (~6 ans)          | boucle complète jouable en session courte |
+| Score      | démo 2 composantes, 70/30            | 5 piliers (ADR-0006)          | aucun KPI Safety/Env/Legacy simulé        |
+| Sauvegarde | schéma 2 avec migration v1 → v2      | ADR-0008                      | compatibilité avec `v0.2.0` conservée     |
 
 Le score de démonstration est **explicitement non officiel** ; `docs/scoring.md` reste la référence
 du score final. L'objectif de profit de la composante Econ est fixé à **40 000 000 USD** sans

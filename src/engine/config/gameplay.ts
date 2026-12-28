@@ -25,9 +25,9 @@ export const GAMEPLAY_CONFIG = {
   detailWeight: 0.35,
 
   /** Classification thresholds, % Cu (game calibration). */
-  oreCutoffGradePct: 0.30,
+  oreCutoffGradePct: 0.3,
   gradeLowUpperPct: 0.45,
-  gradeMediumUpperPct: 0.60,
+  gradeMediumUpperPct: 0.6,
 
   /** Daily extraction cap, blocks (3 x 10 000 t = 30 000 t/day). */
   maxBlocksExtractedPerDay: 3,
@@ -47,7 +47,7 @@ export const GAMEPLAY_CONFIG = {
 
   /** Monthly copper price, USD/t and relative variation (game calibration). */
   copperPriceBaseUsdPerTonne: 9_000,
-  copperPriceVariation: 0.20,
+  copperPriceVariation: 0.2,
   marketPeriodDays: 30,
 
   /** Concentrate sales terms (simplified, game calibration). */
@@ -61,6 +61,6 @@ export const GAMEPLAY_CONFIG = {
 
   /** Demo score target: net profit vs initial treasury, USD (provisional). */
   profitTargetUsd: 40_000_000,
-  econWeight: 0.70,
-  operationalWeight: 0.30,
+  econWeight: 0.7,
+  operationalWeight: 0.3,
 } as const;

@@ -24,7 +24,9 @@ function pickColumns(state: GameState, policy: Policy): Array<{ x: number; y: nu
   }
 
   if (policy === 'naive') {
-    return candidates.slice(0, GAMEPLAY_CONFIG.maxBlocksExtractedPerDay).map(({ x, y }) => ({ x, y }));
+    return candidates
+      .slice(0, GAMEPLAY_CONFIG.maxBlocksExtractedPerDay)
+      .map(({ x, y }) => ({ x, y }));
   }
   candidates.sort((a, b) => b.grade - a.grade || a.y - b.y || a.x - b.x);
   // Golden play matches the plant throughput instead of over-mining.

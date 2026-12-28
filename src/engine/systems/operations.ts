@@ -8,11 +8,7 @@ export const operationsSystem: System = (state: GameState): GameState => {
   const c = GAMEPLAY_CONFIG;
   let next = state;
 
-  if (
-    state.plantDownDays === 0 &&
-    state.oreStockTonnes > 0 &&
-    state.oreStockCuTonnes > 0
-  ) {
+  if (state.plantDownDays === 0 && state.oreStockTonnes > 0 && state.oreStockCuTonnes > 0) {
     const feedTonnes = Math.min(state.oreStockTonnes, c.plantCapacityTonnesPerDay);
     const feedRatio = feedTonnes / state.oreStockTonnes;
     const feedCuTonnes = state.oreStockCuTonnes * feedRatio;

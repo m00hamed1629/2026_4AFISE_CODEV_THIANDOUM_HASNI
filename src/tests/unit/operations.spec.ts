@@ -30,9 +30,7 @@ describe('operations and incidents', () => {
     expect(next.concentrateCuTonnes).toBeCloseTo(recoveredCu, 8);
     expect(next.concentrateTonnes).toBeCloseTo(recoveredCu / (c.concentrateGradePct / 100), 8);
     expect(next.cashUsd).toBeCloseTo(
-      state.cashUsd -
-        feedTonnes * c.processingCostUsdPerTonne -
-        c.fixedCostUsdPerDay,
+      state.cashUsd - feedTonnes * c.processingCostUsdPerTonne - c.fixedCostUsdPerDay,
       6,
     );
   });

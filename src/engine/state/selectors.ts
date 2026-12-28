@@ -116,7 +116,9 @@ export function selectMineGrid(state: GameState): MineGridViewModel {
         });
       }
     }
-    extractedBlocks += state.extractedByColumn.slice(y * size, (y + 1) * size).reduce((a, b) => a + b, 0);
+    extractedBlocks += state.extractedByColumn
+      .slice(y * size, (y + 1) * size)
+      .reduce((a, b) => a + b, 0);
   }
 
   const grid: MineGridViewModel = {

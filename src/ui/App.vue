@@ -2,8 +2,9 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 import { GAME_CONFIG, type SimSpeed } from '@/engine/config/constants';
+import { GAMEPLAY_CONFIG } from '@/engine/config/gameplay';
 import { ENGINE_VERSION, SCHEMA_VERSION } from '@/engine/core/version';
-import { renderDebugGrid } from '@/ui/render/debug-grid';
+import { cellFromPointer, renderMineMap, type MineMapGeometry } from '@/ui/render/mine-map';
 import { useGameLoop } from '@/ui/composables/useGameLoop';
 import { useGameStore } from '@/ui/stores/game';
 
@@ -13,14 +14,23 @@ useGameLoop();
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 const fileInputRef = ref<HTMLInputElement | null>(null);
 const speeds = GAME_CONFIG.speeds;
+let geometry: MineMapGeometry = { originX: 0, originY: 0, cellSize: 0, boardSize: 0 };
 
 function draw(): void {
   if (!canvasRef.value) return;
-  renderDebugGrid(canvasRef.value, { tick: store.hud.tick, seed: store.hud.seed });
+  geometry = renderMineMap(canvasRef.value, store.mineGrid);
 }
 
 function onResize(): void {
   draw();
+}
+
+function onCanvasClick(event: MouseEvent): void {
+  if (!canvasRef.value) return;
+  const rect = canvasRef.value.getBoundingClientRect();
+  const cell = cellFromPointer(geometry, event.clientX - rect.left, event.clientY - rect.top);
+  if (!cell) return;
+  store.extractBlock(cell.x, cell.y);
 }
 
 onMounted(() => {
@@ -33,7 +43,7 @@ onBeforeUnmount(() => {
 });
 
 watch(
-  () => [store.hud.tick, store.hud.seed],
+  () => [store.mineGrid, store.hud.seed],
   () => draw(),
 );
 
@@ -45,12 +55,20 @@ function formatCash(value: number): string {
   }).format(value);
 }
 
+function formatTonnes(value: number): string {
+  return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(value);
+}
+
 function onSpeed(speed: SimSpeed): void {
   store.setSpeed(speed);
 }
 
 function onAdvance(): void {
   store.advanceDays(7);
+}
+
+function onSell(): void {
+  store.sellConcentrate();
 }
 
 function onSave(): void {
@@ -101,7 +119,7 @@ function onReset(): void {
       <div class="brand">
         <p class="eyebrow">Serious game - ENSIM 4A FISE</p>
         <h1>FILON</h1>
-        <p class="subtitle">M1 — Boucle de temps, état, déterminisme</p>
+        <p class="subtitle">Tranche jouable 3 h - mine à ciel ouvert Cu</p>
       </div>
       <div class="topbar-right">
         <span class="badge" :class="{ paused: store.paused }">
@@ -117,20 +135,31 @@ function onReset(): void {
         <strong class="hud-value">{{ store.hud.date }}</strong>
       </div>
       <div class="hud-item">
-        <span class="hud-label">Tick</span>
-        <strong class="hud-value">{{ store.hud.tick }}</strong>
-      </div>
-      <div class="hud-item">
         <span class="hud-label">Trésorerie</span>
         <strong class="hud-value">{{ formatCash(store.hud.cashUsd) }}</strong>
       </div>
+      <div
+        class="hud-item"
+        :class="{ capped: store.hud.extractionUsedToday >= store.hud.extractionLimitPerDay }"
+      >
+        <span class="hud-label">Extraction aujourd'hui</span>
+        <strong class="hud-value">
+          {{ store.hud.extractionUsedToday }}/{{ store.hud.extractionLimitPerDay }} blocs
+        </strong>
+      </div>
       <div class="hud-item">
-        <span class="hud-label">Seed</span>
-        <strong class="hud-value">{{ store.hud.seed }}</strong>
+        <span class="hud-label">Prix Cu (periodique)</span>
+        <strong class="hud-value"
+          >{{ formatCash(store.operations.copperPriceUsdPerTonne) }}/t</strong
+        >
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Score (démo)</span>
+        <strong class="hud-value">{{ store.score.score }}/1000</strong>
       </div>
       <div class="hud-item">
         <span class="hud-label">Progression</span>
-        <strong class="hud-value">{{ Math.round(store.hud.progress * 100) }}%</strong>
+        <strong class="hud-value">{{ store.hud.tick }}/{{ GAME_CONFIG.campaignDays }} j</strong>
       </div>
     </section>
 
@@ -150,6 +179,7 @@ function onReset(): void {
           x{{ speed }}
         </button>
         <button class="btn" type="button" @click="onAdvance">+7 jours</button>
+        <button class="btn accent" type="button" @click="onSell">Vendre concentré</button>
       </div>
       <div class="control-group">
         <button class="btn" type="button" @click="onSave">Sauvegarder</button>
@@ -172,59 +202,129 @@ function onReset(): void {
     <main class="workspace">
       <section class="card canvas-card">
         <div class="card-header">
-          <h2>Mine (debug 48×48)</h2>
-          <span class="muted">Rendu Canvas isolé — aucune géologie en M1</span>
+          <h2>Carte de la mine · gradin supérieur</h2>
+          <span class="muted"
+            >Cliquez un bloc pour l'extraire (max
+            {{ GAMEPLAY_CONFIG.maxBlocksExtractedPerDay }}/jour)</span
+          >
         </div>
         <div class="canvas-wrap">
-          <canvas ref="canvasRef" class="mine-canvas" aria-label="Grille de mine 48 par 48" />
+          <canvas
+            ref="canvasRef"
+            class="mine-canvas"
+            aria-label="Carte de la mine"
+            @click="onCanvasClick"
+          />
+        </div>
+        <div class="legend" aria-label="Légende des teneurs en cuivre">
+          <span
+            ><i class="swatch waste" /> Stérile &lt;
+            {{ GAMEPLAY_CONFIG.oreCutoffGradePct.toFixed(2) }} %</span
+          >
+          <span
+            ><i class="swatch low" /> {{ GAMEPLAY_CONFIG.oreCutoffGradePct.toFixed(2) }}–{{
+              GAMEPLAY_CONFIG.gradeLowUpperPct.toFixed(2)
+            }}
+            %</span
+          >
+          <span
+            ><i class="swatch medium" /> {{ GAMEPLAY_CONFIG.gradeLowUpperPct.toFixed(2) }}–{{
+              GAMEPLAY_CONFIG.gradeMediumUpperPct.toFixed(2)
+            }}
+            %</span
+          >
+          <span
+            ><i class="swatch high" /> ≥
+            {{ GAMEPLAY_CONFIG.gradeMediumUpperPct.toFixed(2) }} %</span
+          >
         </div>
       </section>
 
       <section class="card">
         <div class="card-header">
-          <h2>État M1</h2>
-          <span class="muted">Squelette déterministe</span>
+          <h2>Exploitation</h2>
+          <span class="muted">Seed {{ store.hud.seed }}</span>
         </div>
         <dl class="state-list">
           <div>
-            <dt>Entreprise</dt>
-            <dd>{{ store.hud.companyName }}</dd>
+            <dt>Blocs extraits</dt>
+            <dd>{{ store.mineGrid.extractedBlocks }}</dd>
           </div>
           <div>
-            <dt>Tick</dt>
-            <dd>{{ store.hud.tick }}</dd>
+            <dt>Stock minerai</dt>
+            <dd>
+              {{ formatTonnes(store.operations.oreStockTonnes) }} t ({{
+                store.operations.oreGradePct.toFixed(2)
+              }}
+              % Cu)
+            </dd>
           </div>
           <div>
-            <dt>Date</dt>
-            <dd>{{ store.hud.date }}</dd>
+            <dt>Concentré disponible</dt>
+            <dd>{{ formatTonnes(store.operations.concentrateTonnes) }} t</dd>
           </div>
           <div>
-            <dt>Seed</dt>
-            <dd>{{ store.hud.seed }}</dd>
+            <dt>Recette vente estimée</dt>
+            <dd>{{ formatCash(store.operations.saleQuote.proceedsUsd) }}</dd>
           </div>
           <div>
-            <dt>Trésorerie</dt>
-            <dd>{{ formatCash(store.hud.cashUsd) }}</dd>
+            <dt>Usine</dt>
+            <dd>
+              {{
+                store.operations.plantDownDays > 0
+                  ? `En panne (${store.operations.plantDownDays} j restants)`
+                  : 'En service'
+              }}
+              · {{ store.operations.breakdownCount }} pannes
+            </dd>
           </div>
           <div>
-            <dt>Vitesse</dt>
-            <dd>x{{ store.speed }}</dd>
+            <dt>Cu extrait / vendu</dt>
+            <dd>
+              {{ formatTonnes(store.operations.copperMinedTonnes) }} /
+              {{ formatTonnes(store.operations.copperSoldTonnes) }} t
+            </dd>
           </div>
           <div>
-            <dt>Statut</dt>
-            <dd>{{ store.paused ? 'En pause' : 'En cours' }}</dd>
+            <dt>Profit net</dt>
+            <dd>{{ formatCash(store.score.profitUsd) }}</dd>
           </div>
           <div>
-            <dt>Campagne</dt>
-            <dd>{{ GAME_CONFIG.campaignDays }} jours</dd>
+            <dt>Score démo (Econ / Op)</dt>
+            <dd>
+              {{ store.score.score }} ({{ Math.round(store.score.econ * 100) }} % /
+              {{ Math.round(store.score.operational * 100) }} %)
+            </dd>
           </div>
         </dl>
         <p class="note">
-          Le moteur tourne dans <code>src/engine/</code> (TypeScript pur). La vue n'applique aucune
-          règle métier : elle affiche des sélecteurs et envoie des commandes.
+          Chaque bloc fait {{ formatTonnes(GAMEPLAY_CONFIG.blockTonnes) }} t. L'usine traite jusqu'à
+          {{ formatTonnes(GAMEPLAY_CONFIG.plantCapacityTonnesPerDay) }} t/j ; la vente est manuelle.
+          Score de démonstration non officiel (objectif Econ :
+          {{ formatCash(GAMEPLAY_CONFIG.profitTargetUsd) }} de profit).
         </p>
       </section>
     </main>
+
+    <section v-if="store.hud.isEnded" class="card end-card" aria-label="Fin de partie">
+      <h2>Fin de partie</h2>
+      <p>
+        {{
+          store.state.endReason === 'bankrupt'
+            ? 'Faillite : la trésorerie est devenue négative.'
+            : `Campagne terminée au jour ${GAME_CONFIG.campaignDays}.`
+        }}
+      </p>
+      <p class="end-score">
+        Score de démonstration : <strong>{{ store.score.score }}/1000</strong>
+      </p>
+      <p class="muted">
+        Économie {{ Math.round(store.score.econ * 100) }} % · Opérationnel
+        {{ Math.round(store.score.operational * 100) }} % · Profit
+        {{ formatCash(store.score.profitUsd) }} · {{ store.operations.breakdownCount }} pannes
+      </p>
+      <button class="btn primary" type="button" @click="onReset">Nouvelle partie</button>
+    </section>
   </div>
 </template>
 
@@ -287,7 +387,7 @@ h1 {
 }
 .hud {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0.75rem;
 }
 .hud-item {
@@ -295,6 +395,9 @@ h1 {
   border: 1px solid var(--color-border);
   border-radius: 10px;
   padding: 0.8rem 1rem;
+}
+.hud-item.capped {
+  border-color: rgb(201 139 74 / 60%);
 }
 .hud-label {
   display: block;
@@ -305,7 +408,7 @@ h1 {
   margin-bottom: 0.25rem;
 }
 .hud-value {
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   color: var(--color-text);
   font-variant-numeric: tabular-nums;
 }
@@ -339,6 +442,11 @@ h1 {
   background: rgb(201 139 74 / 16%);
   border-color: rgb(201 139 74 / 50%);
   color: var(--color-accent-soft);
+}
+.btn.accent {
+  background: rgb(106 168 121 / 16%);
+  border-color: rgb(106 168 121 / 45%);
+  color: #a9d8b6;
 }
 .btn.danger {
   color: #e7b0a8;
@@ -381,7 +489,7 @@ h1 {
 }
 .canvas-wrap {
   width: 100%;
-  max-width: 760px;
+  max-width: 720px;
   aspect-ratio: 1;
   border-radius: 8px;
   overflow: hidden;
@@ -391,6 +499,38 @@ h1 {
   width: 100%;
   height: 100%;
   display: block;
+  cursor: pointer;
+}
+.legend {
+  display: flex;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+  margin-top: 0.7rem;
+  font-size: 0.8rem;
+  color: var(--color-text-soft);
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  display: inline-block;
+}
+.swatch.waste {
+  background: #3d4147;
+}
+.swatch.low {
+  background: #668d5e;
+}
+.swatch.medium {
+  background: #b6a24b;
+}
+.swatch.high {
+  background: #d4843b;
 }
 .state-list {
   margin: 0;
@@ -410,12 +550,29 @@ h1 {
 .state-list dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 .note {
   margin: 1rem 0 0;
   color: var(--color-text-soft);
   font-size: 0.88rem;
   line-height: 1.5;
+}
+.end-card {
+  border-color: rgb(201 139 74 / 50%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+.end-card h2 {
+  margin: 0;
+}
+.end-card p {
+  margin: 0;
+}
+.end-score {
+  font-size: 1.15rem;
 }
 .sr-only {
   position: absolute;
@@ -428,16 +585,17 @@ h1 {
   white-space: nowrap;
   border: 0;
 }
-code {
-  font-family: var(--font-mono);
-  color: var(--color-accent-soft);
-}
-@media (max-width: 980px) {
+@media (max-width: 1080px) {
   .hud {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .workspace {
     grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .hud {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 </style>

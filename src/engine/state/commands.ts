@@ -78,8 +78,7 @@ function applyExtractBlock(state: GameState, x: number, y: number): CommandResul
     );
   }
 
-  const cost =
-    c.blockTonnes * (c.extractionCostUsdPerTonne + c.haulingCostUsdPerTonne);
+  const cost = c.blockTonnes * (c.extractionCostUsdPerTonne + c.haulingCostUsdPerTonne);
   const gradePct = getBlockGradePct(state.seed, x, y, surface.bench);
   const extractedByColumn = [...state.extractedByColumn];
   extractedByColumn[index] = surface.extractedCount + 1;

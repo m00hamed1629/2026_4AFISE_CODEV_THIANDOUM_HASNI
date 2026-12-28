@@ -3,13 +3,14 @@ import { computed, shallowRef } from 'vue';
 
 import { GAME_CONFIG, type SimSpeed } from '@/engine/config/constants';
 import { applyCommand, type CommandResult } from '@/engine/state/commands';
-import { createInitialState } from '@/engine/state/game-state';
+import { createInitialState, type GameState } from '@/engine/state/game-state';
 import { createSave, deserializeSave, saveToJson } from '@/engine/state/save';
-import { selectHud } from '@/engine/state/selectors';
+import { selectHud, selectMineGrid, selectOperations } from '@/engine/state/selectors';
+import { computeScore } from '@/engine/domain/scoring';
 import { applyTick, createTickContext } from '@/engine/sim/tick';
-import type { GameState } from '@/engine/state/game-state';
 
-export const STORAGE_KEY = 'filon.save.v1';
+export const STORAGE_KEY = 'filon.save.v2';
+export const LEGACY_STORAGE_KEY = 'filon.save.v1';
 
 export const useGameStore = defineStore('game', () => {
   const state = shallowRef<GameState>(createInitialState());
@@ -18,13 +19,45 @@ export const useGameStore = defineStore('game', () => {
   const lastError = shallowRef<string | null>(null);
 
   const hud = computed(() => selectHud(state.value));
+  const mineGrid = computed(() => selectMineGrid(state.value));
+  const operations = computed(() => selectOperations(state.value));
+  const score = computed(() => computeScore(state.value));
 
   function clearError(): void {
     lastError.value = null;
   }
 
+  function commitResult(result: CommandResult): CommandResult {
+    if (result.ok) {
+      state.value = result.state;
+      lastError.value = null;
+      if (result.state.endReason !== null) paused.value = true;
+    } else {
+      lastError.value = result.error;
+    }
+    return result;
+  }
+
   function tickOnce(): void {
-    state.value = applyTick(state.value, createTickContext(state.value));
+    if (state.value.endReason !== null) {
+      paused.value = true;
+      return;
+    }
+    const next = applyTick(state.value, createTickContext(state.value));
+    state.value = next;
+    if (next.endReason !== null) paused.value = true;
+  }
+
+  function advanceDays(days: number): CommandResult {
+    return commitResult(applyCommand(state.value, { type: 'ADVANCE_DAYS', days }));
+  }
+
+  function extractBlock(x: number, y: number): CommandResult {
+    return commitResult(applyCommand(state.value, { type: 'EXTRACT_BLOCK', x, y }));
+  }
+
+  function sellConcentrate(): CommandResult {
+    return commitResult(applyCommand(state.value, { type: 'SELL_CONCENTRATE' }));
   }
 
   function setSpeed(next: SimSpeed): void {
@@ -32,23 +65,13 @@ export const useGameStore = defineStore('game', () => {
   }
 
   function togglePause(): void {
+    if (state.value.endReason !== null) return;
     paused.value = !paused.value;
     lastError.value = null;
   }
 
   function pause(): void {
     paused.value = true;
-  }
-
-  function advanceDays(days: number): CommandResult {
-    const result = applyCommand(state.value, { type: 'ADVANCE_DAYS', days });
-    if (result.ok) {
-      state.value = result.state;
-      lastError.value = null;
-    } else {
-      lastError.value = result.error;
-    }
-    return result;
   }
 
   function saveLocal(): boolean {
@@ -65,7 +88,7 @@ export const useGameStore = defineStore('game', () => {
 
   function loadLocal(): boolean {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
       if (!raw) {
         lastError.value = 'Aucune sauvegarde locale trouvée.';
         return false;
@@ -86,11 +109,12 @@ export const useGameStore = defineStore('game', () => {
     try {
       const save = deserializeSave(json);
       state.value = save.state;
-      paused.value = true;
+      paused.value = save.state.endReason !== null;
       lastError.value = null;
       return true;
     } catch (error) {
-      lastError.value = error instanceof Error ? error.message : 'Sauvegarde invalide.';
+      const detail = error instanceof Error ? error.message : 'Sauvegarde invalide.';
+      lastError.value = detail;
       return false;
     }
   }
@@ -108,12 +132,17 @@ export const useGameStore = defineStore('game', () => {
     paused,
     lastError,
     hud,
+    mineGrid,
+    operations,
+    score,
     clearError,
     tickOnce,
     setSpeed,
     togglePause,
     pause,
     advanceDays,
+    extractBlock,
+    sellConcentrate,
     saveLocal,
     loadLocal,
     exportJson,
