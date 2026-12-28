@@ -4,7 +4,14 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { GAME_CONFIG, type SimSpeed } from '@/engine/config/constants';
 import { GAMEPLAY_CONFIG } from '@/engine/config/gameplay';
 import { ENGINE_VERSION, SCHEMA_VERSION } from '@/engine/core/version';
-import { cellFromPointer, renderMineMap, type MineMapGeometry } from '@/ui/render/mine-map';
+import {
+  TERRAIN_CONFIG,
+  cellFromPointer,
+  isNearPlant,
+  pitCellFromTerrain,
+  renderMineMap,
+  type MineMapGeometry,
+} from '@/ui/render/mine-map';
 import { useGameLoop } from '@/ui/composables/useGameLoop';
 import { useGameStore } from '@/ui/stores/game';
 
@@ -14,7 +21,10 @@ useGameLoop();
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 const fileInputRef = ref<HTMLInputElement | null>(null);
 const speeds = GAME_CONFIG.speeds;
-const character = ref({ x: 0, y: 0 });
+const character = ref<{ x: number; y: number }>({
+  x: TERRAIN_CONFIG.start.x,
+  y: TERRAIN_CONFIG.start.y,
+});
 const MOVE_KEYS: Readonly<Record<string, { dx: number; dy: number }>> = {
   ArrowUp: { dx: 0, dy: -1 },
   ArrowDown: { dx: 0, dy: 1 },
@@ -38,16 +48,26 @@ function onCanvasClick(event: MouseEvent): void {
   const rect = canvasRef.value.getBoundingClientRect();
   const cell = cellFromPointer(geometry, event.clientX - rect.left, event.clientY - rect.top);
   if (!cell) return;
-  store.extractBlock(cell.x, cell.y);
+  const pitCell = pitCellFromTerrain(cell.x, cell.y);
+  if (pitCell) store.extractBlock(pitCell.x, pitCell.y);
 }
 
 function moveCharacter(dx: number, dy: number): void {
-  const size = GAMEPLAY_CONFIG.gridSize;
+  const size = TERRAIN_CONFIG.size;
   const x = Math.min(size - 1, Math.max(0, character.value.x + dx));
   const y = Math.min(size - 1, Math.max(0, character.value.y + dy));
   if (x !== character.value.x || y !== character.value.y) {
     character.value = { x, y };
   }
+}
+
+function interactAtCharacter(): void {
+  if (isNearPlant(character.value.x, character.value.y)) {
+    store.sellConcentrate();
+    return;
+  }
+  const pitCell = pitCellFromTerrain(character.value.x, character.value.y);
+  if (pitCell) store.extractBlock(pitCell.x, pitCell.y);
 }
 
 function onKeydown(event: KeyboardEvent): void {
@@ -68,7 +88,7 @@ function onKeydown(event: KeyboardEvent): void {
 
   if (event.key === 'Enter' && !(target instanceof HTMLButtonElement)) {
     event.preventDefault();
-    store.extractBlock(character.value.x, character.value.y);
+    interactAtCharacter();
   }
 }
 
@@ -299,8 +319,8 @@ function onReset(): void {
         <div class="card-header">
           <h2>Carte de la mine · gradin supérieur</h2>
           <span class="muted"
-            >Cliquez un bloc ou utilisez les flèches + Entrée (max
-            {{ GAMEPLAY_CONFIG.maxBlocksExtractedPerDay }}/jour)</span
+            >Flèches : déplacer · Entrée : extraire dans la fosse ou vendre près de l'usine · clic :
+            extraire (max {{ GAMEPLAY_CONFIG.maxBlocksExtractedPerDay }}/jour)</span
           >
         </div>
         <div class="canvas-wrap">
@@ -335,8 +355,10 @@ function onReset(): void {
           >
         </div>
         <p class="muted legend-note">
-          Couleurs = classes géologiques fixes. Texte pâle = envoyé à l'usine (teneur ≥ seuil
-          {{ store.hud.cutoffGradePct.toFixed(2) }} %) ; texte foncé = stérile.
+          Terrain : pistes, fosse 12 × 12, usine, bureau, verse. Couleurs = classes géologiques
+          fixes. Texte pâle = envoyé à l'usine (teneur ≥ seuil
+          {{ store.hud.cutoffGradePct.toFixed(2) }} %) ; texte foncé = stérile. Le mineur se déplace
+          avec les flèches ; Entrée vend le concentré à proximité de l'usine.
         </p>
       </section>
 
