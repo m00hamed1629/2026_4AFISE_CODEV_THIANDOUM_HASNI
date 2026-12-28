@@ -14,11 +14,18 @@ useGameLoop();
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 const fileInputRef = ref<HTMLInputElement | null>(null);
 const speeds = GAME_CONFIG.speeds;
+const character = ref({ x: 0, y: 0 });
+const MOVE_KEYS: Readonly<Record<string, { dx: number; dy: number }>> = {
+  ArrowUp: { dx: 0, dy: -1 },
+  ArrowDown: { dx: 0, dy: 1 },
+  ArrowLeft: { dx: -1, dy: 0 },
+  ArrowRight: { dx: 1, dy: 0 },
+};
 let geometry: MineMapGeometry = { originX: 0, originY: 0, cellSize: 0, boardSize: 0 };
 
 function draw(): void {
   if (!canvasRef.value) return;
-  geometry = renderMineMap(canvasRef.value, store.mineGrid);
+  geometry = renderMineMap(canvasRef.value, store.mineGrid, character.value);
 }
 
 function onResize(): void {
@@ -27,23 +34,58 @@ function onResize(): void {
 
 function onCanvasClick(event: MouseEvent): void {
   if (!canvasRef.value) return;
+  canvasRef.value.focus({ preventScroll: true });
   const rect = canvasRef.value.getBoundingClientRect();
   const cell = cellFromPointer(geometry, event.clientX - rect.left, event.clientY - rect.top);
   if (!cell) return;
   store.extractBlock(cell.x, cell.y);
 }
 
+function moveCharacter(dx: number, dy: number): void {
+  const size = GAMEPLAY_CONFIG.gridSize;
+  const x = Math.min(size - 1, Math.max(0, character.value.x + dx));
+  const y = Math.min(size - 1, Math.max(0, character.value.y + dy));
+  if (x !== character.value.x || y !== character.value.y) {
+    character.value = { x, y };
+  }
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  const target = event.target;
+  if (
+    target instanceof HTMLElement &&
+    (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA')
+  ) {
+    return;
+  }
+
+  const move = MOVE_KEYS[event.key];
+  if (move) {
+    event.preventDefault();
+    moveCharacter(move.dx, move.dy);
+    return;
+  }
+
+  if (event.key === 'Enter' && !(target instanceof HTMLButtonElement)) {
+    event.preventDefault();
+    store.extractBlock(character.value.x, character.value.y);
+  }
+}
+
 onMounted(() => {
   draw();
+  canvasRef.value?.focus({ preventScroll: true });
   window.addEventListener('resize', onResize);
+  window.addEventListener('keydown', onKeydown);
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', onResize);
+  window.removeEventListener('keydown', onKeydown);
 });
 
 watch(
-  () => [store.mineGrid, store.hud.seed],
+  () => [store.mineGrid, store.hud.seed, character.value.x, character.value.y],
   () => draw(),
 );
 
@@ -257,7 +299,7 @@ function onReset(): void {
         <div class="card-header">
           <h2>Carte de la mine · gradin supérieur</h2>
           <span class="muted"
-            >Cliquez un bloc pour l'extraire (max
+            >Cliquez un bloc ou utilisez les flèches + Entrée (max
             {{ GAMEPLAY_CONFIG.maxBlocksExtractedPerDay }}/jour)</span
           >
         </div>
@@ -265,6 +307,7 @@ function onReset(): void {
           <canvas
             ref="canvasRef"
             class="mine-canvas"
+            tabindex="0"
             aria-label="Carte de la mine"
             @click="onCanvasClick"
           />
@@ -598,6 +641,10 @@ h1 {
   height: 100%;
   display: block;
   cursor: pointer;
+}
+.mine-canvas:focus-visible {
+  outline: 2px solid #5eead4;
+  outline-offset: -2px;
 }
 .legend {
   display: flex;

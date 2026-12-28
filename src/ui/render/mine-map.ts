@@ -14,6 +14,11 @@ export interface MineMapGeometry {
   readonly boardSize: number;
 }
 
+export interface MineCharacterPosition {
+  readonly x: number;
+  readonly y: number;
+}
+
 const BLOCK_COLORS: Record<BlockClass | 'exhausted', string> = {
   waste: '#3d4147',
   low: '#668d5e',
@@ -26,7 +31,68 @@ function benchLabel(bench: number): string {
   return `G${bench + 1}`;
 }
 
-export function renderMineMap(canvas: HTMLCanvasElement, grid: MineGridViewModel): MineMapGeometry {
+function drawCharacter(
+  context: CanvasRenderingContext2D,
+  geometry: MineMapGeometry,
+  gridSize: number,
+  character: MineCharacterPosition,
+): void {
+  if (
+    character.x < 0 ||
+    character.y < 0 ||
+    character.x >= gridSize ||
+    character.y >= gridSize ||
+    geometry.cellSize <= 0
+  ) {
+    return;
+  }
+
+  const { originX, originY, cellSize } = geometry;
+  const px = originX + character.x * cellSize;
+  const py = originY + character.y * cellSize;
+  const cx = px + cellSize / 2;
+  const headRadius = Math.max(2.5, cellSize * 0.1);
+
+  context.save();
+  context.strokeStyle = '#f8fafc';
+  context.lineWidth = Math.max(1.5, cellSize * 0.06);
+  context.strokeRect(px + 3, py + 3, cellSize - 6, cellSize - 6);
+
+  context.fillStyle = '#f8fafc';
+  context.strokeStyle = '#0f172a';
+  context.lineWidth = Math.max(1, cellSize * 0.035);
+
+  context.beginPath();
+  context.rect(cx - cellSize * 0.16, py + cellSize * 0.45, cellSize * 0.32, cellSize * 0.3);
+  context.fill();
+  context.stroke();
+
+  context.fillStyle = '#fbbf24';
+  context.beginPath();
+  context.arc(cx, py + cellSize * 0.35, headRadius, 0, Math.PI * 2);
+  context.fill();
+  context.stroke();
+
+  context.fillStyle = '#f97316';
+  context.beginPath();
+  context.arc(cx, py + cellSize * 0.32, headRadius * 1.05, Math.PI, 0);
+  context.fill();
+  context.stroke();
+
+  context.beginPath();
+  context.moveTo(cx - cellSize * 0.09, py + cellSize * 0.75);
+  context.lineTo(cx - cellSize * 0.09, py + cellSize * 0.9);
+  context.moveTo(cx + cellSize * 0.09, py + cellSize * 0.75);
+  context.lineTo(cx + cellSize * 0.09, py + cellSize * 0.9);
+  context.stroke();
+  context.restore();
+}
+
+export function renderMineMap(
+  canvas: HTMLCanvasElement,
+  grid: MineGridViewModel,
+  character: MineCharacterPosition = { x: 0, y: 0 },
+): MineMapGeometry {
   const context = canvas.getContext('2d');
   const fallback: MineMapGeometry = { originX: 0, originY: 0, cellSize: 0, boardSize: 0 };
   if (!context) return fallback;
@@ -94,6 +160,9 @@ export function renderMineMap(canvas: HTMLCanvasElement, grid: MineGridViewModel
   }
   context.stroke();
 
+  const geometry: MineMapGeometry = { originX, originY, cellSize, boardSize };
+  drawCharacter(context, geometry, grid.size, character);
+
   context.fillStyle = '#8b949e';
   context.textAlign = 'left';
   context.font = '11px monospace';
@@ -103,7 +172,7 @@ export function renderMineMap(canvas: HTMLCanvasElement, grid: MineGridViewModel
     height - 10,
   );
 
-  return { originX, originY, cellSize, boardSize };
+  return geometry;
 }
 
 export function cellFromPointer(
